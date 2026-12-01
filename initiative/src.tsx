@@ -25,13 +25,15 @@ type EffectType="bleed"|"poison"|"fire"|"regen"|"mark"|"horror"|"shield"|"touche
 type ValueEffectType="stunt"|"root"|"blind"|"silent"|"gel"|"esquive";
 const VALUE_EFFECT_DEFS:{type:ValueEffectType;icon:string;label:string}[]=[{type:"stunt",icon:"Stunt.svg",label:"Stunt"},{type:"root",icon:"Root.svg",label:"Root"},{type:"blind",icon:"Blind.svg",label:"Blind"},{type:"silent",icon:"Silent.svg",label:"Silent"},{type:"gel",icon:"Gel.svg",label:"Gel"},{type:"esquive",icon:"Esquive.svg",label:"Esquive"}];
 const EFFECT_DEFS:{type:EffectType;icon:string;label:string}[]=[{type:"bleed",icon:"Bleed.svg",label:"Bleed"},{type:"poison",icon:"Poison.svg",label:"Poison"},{type:"fire",icon:"Fire.svg",label:"Fire"},{type:"regen",icon:"Regen.svg",label:"Regen"},{type:"mark",icon:"Mark.svg",label:"Mark"},{type:"horror",icon:"Horror.svg",label:"Horror"},{type:"shield",icon:"Shield.svg",label:"Shield"},{type:"toucher",icon:"Toucher.svg",label:"Toucher"},{type:"critique",icon:"Critique.svg",label:"Critique"},{type:"resistance",icon:"Résistance.svg",label:"Résistance"}];
-type Entry={id:string;count:string;name:string;active:boolean;visible:boolean;activeEffects:EffectType[];chargeCounts:Partial<Record<EffectType,number>>;powerByEffect:Partial<Record<EffectType,number>>;valueEffects:Partial<Record<ValueEffectType,number>>;turnDamageByEffect?:Partial<Record<EffectType,number>>;turnDamage?:number};
+type Entry={id:string;count:string;name:string;active:boolean;visible:boolean;imageUrl:string;ownerId:string;activeEffects:EffectType[];chargeCounts:Partial<Record<EffectType,number>>;powerByEffect:Partial<Record<EffectType,number>>;valueEffects:Partial<Record<ValueEffectType,number>>;turnDamageByEffect?:Partial<Record<EffectType,number>>;turnDamage?:number};
 const valid=(v:any)=>v&&typeof v==="object"&&typeof v.count==="string"&&typeof v.active==="boolean";
 
 function Tracker(){
  const [items,setItems]=useState<Entry[]>([]);
  const [role,setRole]=useState<"GM"|"PLAYER">("PLAYER");
+ const [playerColors,setPlayerColors]=useState<Record<string,string>>({});
  useEffect(()=>{OBR.player.getRole().then(setRole);return OBR.player.onChange((p:Player)=>setRole(p.role));},[]);
+ useEffect(()=>{const refreshPlayers=(players:Player[])=>setPlayerColors(Object.fromEntries(players.map(p=>[p.id,p.color])));OBR.party.getPlayers().then(refreshPlayers);return OBR.party.onChange(refreshPlayers);},[]);
  useEffect(()=>{
   const refresh=(sceneItems:Item[])=>setItems(sceneItems.filter(isImage).flatMap(item=>{
    const m=item.metadata[INIT]; if(!valid(m))return [];
@@ -40,7 +42,7 @@ function Tracker(){
    const saved= m.turnDamageByEffect&&typeof m.turnDamageByEffect==="object"?m.turnDamageByEffect:undefined;
    const valueEffects:Partial<Record<ValueEffectType,number>>={};
    for(const e of VALUE_EFFECT_DEFS){const value=Math.max(0,Math.min(9,Number(effectData[e.type])||0));if(value>0)valueEffects[e.type]=value;}
-   return [{id:item.id,count:m.count,name:item.text.plainText||item.name,active:m.active,visible:item.visible,activeEffects,chargeCounts,powerByEffect,valueEffects,turnDamageByEffect:saved,turnDamage:typeof m.turnDamage==="number"?m.turnDamage:undefined}];
+   return [{id:item.id,count:m.count,name:item.text.plainText||item.name,active:m.active,visible:item.visible,imageUrl:item.image.url,ownerId:item.createdUserId,activeEffects,chargeCounts,powerByEffect,valueEffects,turnDamageByEffect:saved,turnDamage:typeof m.turnDamage==="number"?m.turnDamage:undefined}];
   }));
   OBR.scene.items.getItems().then(refresh); return OBR.scene.items.onChange(refresh);
  },[]);
@@ -98,7 +100,8 @@ function Tracker(){
   <Divider/>
   {!items.length&&<Typography variant="caption" sx={{px:2,py:2,color:"rgba(255,255,255,.7)"}}>Select a character on the map and use “Add to Initiative” in Effect Tracker.</Typography>}
   <Box className="initiative-entries">
-   {rotatedItems.map(item=><Box key={item.id} className={`initiative-entry ${item.active?"is-active":""}`} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
+   {rotatedItems.map(item=><Box key={item.id} className={`initiative-entry ${item.active?"is-active":""}`} style={item.active&&playerColors[item.ownerId]?{"--initiative-player-color":playerColors[item.ownerId]} as React.CSSProperties:undefined} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
+    {item.active&&<button className="initiative-active-portrait" title={`Center camera on ${item.name}`} onClick={async e=>{e.stopPropagation();const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}><img src={item.imageUrl} alt={item.name}/></button>}
     <Box className="initiative-entry-heading">
      {!item.visible&&role==="GM"&&<VisibilityOffRounded fontSize="small" sx={{opacity:.55}}/>}
      <Typography component="span" sx={{fontWeight:700,fontSize:".88rem",lineHeight:1.2,overflowWrap:"anywhere",minWidth:0,flex:1}}>{item.name}</Typography>
@@ -123,3 +126,4 @@ function Tracker(){
 }
 function App(){const [ready,setReady]=useState(false);useEffect(()=>{OBR.scene.isReady().then(setReady);return OBR.scene.onReadyChange(setReady);},[]);return ready?<Tracker/>:<Typography sx={{p:2}}>Open a scene to use the initiative tracker</Typography>;}
 OBR.onReady(()=>ReactDOM.createRoot(document.getElementById("root")!).render(<App/>));
+
