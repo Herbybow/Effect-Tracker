@@ -33,7 +33,7 @@ function Tracker(){
  const [role,setRole]=useState<"GM"|"PLAYER">("PLAYER");
  const [playerColors,setPlayerColors]=useState<Record<string,string>>({});
  useEffect(()=>{OBR.player.getRole().then(setRole);return OBR.player.onChange((p:Player)=>setRole(p.role));},[]);
- useEffect(()=>{const refreshPlayers=(players:Player[])=>setPlayerColors(Object.fromEntries(players.map(p=>[p.id,p.color])));OBR.party.getPlayers().then(refreshPlayers);return OBR.party.onChange(refreshPlayers);},[]);
+ useEffect(()=>{const refreshPlayers=async(players:Player[])=>{const [localId,localColor]=await Promise.all([OBR.player.getId(),OBR.player.getColor()]);setPlayerColors({...Object.fromEntries(players.map(p=>[p.id,p.color])),[localId]:localColor});};OBR.party.getPlayers().then(refreshPlayers);const offParty=OBR.party.onChange(refreshPlayers);const offPlayer=OBR.player.onChange(async(player:Player)=>{setPlayerColors(old=>({...old,[player.id]:player.color}));});return ()=>{offParty();offPlayer();};},[]);
  useEffect(()=>{
   const refresh=(sceneItems:Item[])=>setItems(sceneItems.filter(isImage).flatMap(item=>{
    const m=item.metadata[INIT]; if(!valid(m))return [];
