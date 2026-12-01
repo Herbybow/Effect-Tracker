@@ -94,7 +94,8 @@ const MAP_ICON_FILES={bleed:"Bleed.png",poison:"Poison.png",fire:"Fire.png",rege
 function bundledEffectImage(type){
  const file=MAP_ICON_FILES[type];
  if(!file)return null;
- return {width:512,height:512,mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
+ const dimensions={bleed:[61,83],poison:[58,81],fire:[61,83],regen:[60,83],stunt:[88,87],root:[78,66],blind:[84,61],silent:[82,69],gel:[67,77],mark:[79,68],horror:[82,74],shield:[69,76],toucher:[70,66],critique:[88,85],resistance:[77,77],esquive:[60,65]}[type];
+ return {width:dimensions[0],height:dimensions[1],mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
 }
 async function syncLocalEffectIcons(character=active()){
  const existing=await OBR.scene.local.getItems(item=>!!(item.metadata?.[NS]?.effectTrackerAssetTest||item.metadata?.[NS]?.effectTrackerMapIcon));
