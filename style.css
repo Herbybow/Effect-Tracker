@@ -142,3 +142,11 @@
 .value-silent{background:#48234d}
 .value-gel{background:#163b49}
 .value-effect-column[data-effect="gel"] .value-buttons button.active{outline-color:#4ad5ff}
+
+
+/* Collapsible effect controls */
+.effects-toggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;padding:5px;border:1px solid #625568;border-radius:8px;background:#393340;cursor:pointer}
+.effects-toggle:hover{background:#49414c;border-color:#a99ab2}
+.effects-toggle img{display:block;width:21px;height:21px;object-fit:contain}
+.effects-toggle[hidden],#effect-controls[hidden]{display:none!important}
+#effect-controls{margin-top:12px}
