@@ -238,6 +238,18 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=Array.isArray(v)?v:(v&&typeof v==="object"?[v]:[]);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  await OBR.action.setHeight(1300);await OBR.action.setWidth(325);
+ const initiativePopoverId="com.effect-tracker/initiative-bar";
+ $("open-initiative").addEventListener("click",async()=>{
+  try{
+   const [position,width,height,scale]=await Promise.all([OBR.viewport.getPosition(),OBR.viewport.getWidth(),OBR.viewport.getHeight(),OBR.viewport.getScale()]);
+   const center=await OBR.viewport.transformPoint(position);
+   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:Math.max(900,Math.min(1600,width*scale-24)),height:210,anchorReference:"POSITION",anchorPosition:{left:center.x,top:center.y+(height*scale)/2-8},anchorOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},transformOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},disableClickAway:true,marginThreshold:8});
+  }catch(error){console.error(error);notify("Could not open Initiative: "+errorText(error));}
+ });
+ OBR.contextMenu.create({id:"rodeo.owlbear.initiative-tracker/menu/toggle",icons:[
+  {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Add to Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"},{key:["metadata",INIT_NS],value:undefined}],permissions:["UPDATE"]}},
+  {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Remove from Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"}],permissions:["UPDATE"]}}
+ ],onClick(context){OBR.scene.items.updateItems(context.items,sceneItems=>{const add=sceneItems.every(item=>item.metadata[INIT_NS]===undefined);sceneItems.forEach((item,index)=>{if(add)item.metadata={...item.metadata,[INIT_NS]:{count:String(index),active:false}};else{const metadata={...item.metadata};delete metadata[INIT_NS];item.metadata=metadata;}});});}});
  document.querySelectorAll(".drop[alt]").forEach(icon=>icon.addEventListener("click",event=>{event.stopPropagation();const type=icon.alt.toLowerCase();showEffectHelp(type,icon);}));
  document.addEventListener("click",event=>{const tip=$("effect-help");if(tip&&!tip.contains(event.target)&&!event.target.closest(".drop"))tip.classList.remove("visible");});
  document.querySelectorAll(".effect-column button[data-tier]").forEach(b=>b.addEventListener("click",()=>applyEffect(b.dataset.effect,Number(b.dataset.tier))));
