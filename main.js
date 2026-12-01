@@ -94,7 +94,8 @@ const MAP_ICON_FILES={bleed:"Bleed.png",poison:"Poison.png",fire:"Fire.png",rege
 function bundledEffectImage(type){
  const file=MAP_ICON_FILES[type];
  if(!file)return null;
- return {width:512,height:512,mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
+ const dimensions={bleed:[61,83],poison:[58,81],fire:[61,83],regen:[60,83],stunt:[88,87],root:[78,66],blind:[84,61],silent:[82,69],gel:[67,77],mark:[79,68],horror:[82,74],shield:[69,76],toucher:[70,66],critique:[88,85],resistance:[77,77],esquive:[60,65]}[type];
+ return {width:dimensions[0],height:dimensions[1],mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
 }
 async function syncLocalEffectIcons(character=active()){
  const existing=await OBR.scene.local.getItems(item=>!!(item.metadata?.[NS]?.effectTrackerAssetTest||item.metadata?.[NS]?.effectTrackerMapIcon));
@@ -114,32 +115,30 @@ async function syncLocalEffectIcons(character=active()){
   const iconScale=Math.max(0.001,Math.min(iconRowHeight*0.02,bounds.width/4*0.02));
   for(let rowIndex=0;rowIndex<visibleRows.length;rowIndex++){
    const row=visibleRows[rowIndex];
-   // Stack active rows upward from the character; adding a lower row shifts
-   // the existing rows up by exactly one row slot.
    const verticalSlots=visibleRows.length-rowIndex-0.7;
    const y=bounds.min.y-outerGap-iconRowHeight*verticalSlots;
    for(let column=0;column<row.length;column++){
-    const type=row[column];
-    const image=bundledEffectImage(type);
+    const type=row[column],image=bundledEffectImage(type);
     const x=bounds.min.x+bounds.width*(0.0625+column*0.25);
     wanted.set(type,{image,size:iconScale,position:{x,y}});
    }
   }
  }
- const existingByType=new Map();
+ const existingByType=new Map(),duplicates=[];
  for(const item of existing){
   const meta=item.metadata?.[NS]?.effectTrackerMapIcon||item.metadata?.[NS]?.effectTrackerAssetTest;
-  if(meta?.characterId!==character?.id||!wanted.has(meta?.type)){
-   await OBR.scene.local.deleteItems([item.id]);continue;
-  }
+  if(meta?.characterId!==character?.id||!wanted.has(meta?.type)||existingByType.has(meta.type)){duplicates.push(item.id);continue;}
   existingByType.set(meta.type,item);
  }
+ if(duplicates.length)await OBR.scene.local.deleteItems(duplicates);
  const additions=[],updates=[];
  for(const [type,geometry] of wanted){
   const old=existingByType.get(type);
   if(old){
-   const p=old.position||{},sc=old.scale||{};
-   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.size)>0.01||Math.abs((sc.y??0)-geometry.size)>0.01){
+   const p=old.position||{},sc=old.scale||{},oldImage=old.image||{};
+   if(oldImage.url!==geometry.image.url||oldImage.width!==geometry.image.width||oldImage.height!==geometry.image.height||
+      Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||
+      Math.abs((sc.x??0)-geometry.size)>0.001||Math.abs((sc.y??0)-geometry.size)>0.001){
     updates.push({id:old.id,position:geometry.position,size:geometry.size,image:geometry.image});
    }
    continue;
@@ -149,10 +148,12 @@ async function syncLocalEffectIcons(character=active()){
    .metadata({[NS]:{effectTrackerMapIcon:{characterId:character.id,type}}}).build();
   additions.push(icon);
  }
- if(updates.length)await OBR.scene.local.updateItems(updates.map(x=>x.id),items=>items.map(item=>{
-  const update=updates.find(x=>x.id===item.id);
-  return update?{...item,image:update.image,position:update.position,scale:{x:update.size,y:update.size}}:item;
- }));
+ if(updates.length)await OBR.scene.local.updateItems(updates.map(x=>x.id),items=>{
+  for(const item of items){
+   const update=updates.find(x=>x.id===item.id);
+   if(update){item.image=update.image;item.position=update.position;item.scale={x:update.size,y:update.size};}
+  }
+ });
  if(additions.length)await OBR.scene.local.addItems(additions);
 }
 async function syncLocalTurnDice(character=active()){
