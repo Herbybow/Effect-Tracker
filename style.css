@@ -181,3 +181,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .character-assignment>.panel{padding-top:9px;padding-bottom:9px}
 .current-list{gap:5px}
 .current-effect-row{margin-top:5px}
+
+
+/* Slightly smaller Current heading and effect labels */
+.character-assignment>.panel .section-title h2{font-size:12px}
+.current-effect-row>.effect-tag,.current-effect-row>.value-effect-tag{font-size:10px}
