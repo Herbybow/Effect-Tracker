@@ -193,3 +193,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .character-assignment>.panel{order:3;margin-top:8px;margin-bottom:0}
 .character-assignment>.character-actions{order:2}
 .character-assignment>h2{order:1}
+
+/* Place the Effect Tracker's page scrollbar on the left and make it subtle. */
+html{direction:rtl;scrollbar-width:thin;scrollbar-color:#625568 transparent}
+body{direction:ltr}
+html::-webkit-scrollbar{width:4px}
+html::-webkit-scrollbar-track{background:transparent}
+html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px}
