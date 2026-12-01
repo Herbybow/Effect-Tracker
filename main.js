@@ -243,7 +243,7 @@ OBR.onReady(()=>{void(async()=>{try{
   try{
    const [position,width,height]=await Promise.all([OBR.viewport.getPosition(),OBR.viewport.getWidth(),OBR.viewport.getHeight()]);
    const center=await OBR.viewport.transformPoint(position);
-   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:Math.max(900,Math.min(1600,width-24)),height:210,anchorReference:"POSITION",anchorPosition:{left:center.x,top:center.y+height/2-8},anchorOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},transformOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},disableClickAway:true,marginThreshold:8});
+   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:Math.max(320,Math.min(1600,width-24)),height:210,anchorReference:"POSITION",anchorPosition:{left:center.x,top:center.y+height/2-8},anchorOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},transformOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},disableClickAway:true,marginThreshold:8});
   }catch(error){console.error(error);notify("Could not open Initiative: "+errorText(error));}
  });
  OBR.contextMenu.create({id:"rodeo.owlbear.initiative-tracker/menu/toggle",icons:[
