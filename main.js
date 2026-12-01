@@ -20,6 +20,7 @@ function active(){return characters.find(x=>x.id===activeId)||null;}
 function viewed(){return characters.find(x=>x.id===selectedId)||active();}
 function render(){
  const item=viewed(), full=!!item&&item.id===activeId;
+ renderStats(item);
  const assignButton=$("assign-character"), initiativeButton=$("add-to-initiative"), candidate=characters.find(c=>c.id===selectedId);
  const displayedCharacter=candidate||active();
  $("character-name").textContent=displayedCharacter?.name||"Select Character";
@@ -62,6 +63,80 @@ function render(){
  $("modifier-board").hidden=false;
  if(item){const values=valueEffectsOf(item);document.querySelectorAll(".value-effect-column").forEach(column=>{const effect=values.find(e=>e.type===column.dataset.effect);column.querySelectorAll("button[data-value]").forEach(button=>button.classList.toggle("active",!!effect&&effect.value>0&&Number(button.dataset.value)===effect.value));});}
 
+}
+
+
+const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critique:0,drame:0,resistance:0,espoir:[false,false,false,false,false,false],deathdoor:[false,false,false,false,false,false]};
+function statsOf(item){
+ const raw=item?.metadata?.[NS]?.stats||{},out={...DEFAULT_STATS,...raw};
+ for(const key of ["lifeMax","mentalMax"])out[key]=Math.max(1,Math.min(999,Number(out[key])||10));
+ for(const key of ["life","mental","toucher","critique","drame","resistance"])out[key]=Number.isFinite(Number(out[key]))?Number(out[key]):DEFAULT_STATS[key];
+ for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
+ out.life=Math.max(-out.lifeMax,Math.min(out.lifeMax,out.life));
+ out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));
+ return out;
+}
+function statIcon(file,alt){return '<img class="stats-icon" src="./effects/'+file+'" alt="'+alt+'">';}
+function statBarMarkup(key,label,max,value){
+ const positive=Math.max(0,value),negative=Math.min(0,value);
+ return '<div class="stat-bar-block"><div class="stat-bar-head"><span>'+label+'</span><strong id="'+key+'-value">'+value+' / '+max+'</strong></div>'+
+ '<input class="stat-range positive" data-stat-bar="'+key+'" data-range="positive" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+label+' positive bar">'+
+ '<input class="stat-range negative" data-stat-bar="'+key+'" data-range="negative" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+label+' negative bar" '+(value<=0?'':'hidden')+'></div>';
+}
+function renderStats(item){
+ const panel=$("stats-panel"),content=$("stats-content");
+ if(!panel||!content)return;
+ panel.hidden=!item||item.id!==activeId;
+ if(panel.hidden)return;
+ const s=statsOf(item);
+ const checks=(key)=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<span class="stat-check '+(s[key][i]?'checked':'')+'">'+(s[key][i]?'✓':'')+'</span>').join('')+'</div>';
+ content.innerHTML=
+ '<div class="stats-row stats-life">'+statIcon("Gel.svg","Vie")+'<strong>Vie</strong>'+statBarMarkup("life","",s.lifeMax,s.life)+'</div>'+
+ '<div class="stats-row stats-mental">'+statIcon("Gel.svg","Mental")+'<strong>Mental</strong>'+statBarMarkup("mental","",s.mentalMax,s.mental)+'</div>'+
+ '<div class="stats-row">'+statIcon("Toucher.svg","Toucher")+'<strong>Toucher</strong><span class="stat-score">'+s.toucher+'</span></div>'+
+ '<div class="stats-row">'+statIcon("Critique.svg","Critique")+'<strong>Critique</strong><span class="stat-score">'+s.critique+'</span>'+statIcon("Gel.svg","Drame")+'<strong class="drame-label">Drame</strong><span class="stat-score drame-score">'+s.drame+'</span></div>'+
+ '<div class="stats-row"><button type="button" class="resistance-label" disabled>'+statIcon("Résistance.svg","Résistances")+'Résistances</button><span class="stat-score">'+s.resistance+'</span></div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Espoir")+'<strong>Espoir</strong>'+checks("espoir")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Deathdoor")+'<strong>Deathdoor</strong>'+checks("deathdoor")+'</div>';
+}
+function openStatsEditor(){
+ const item=active();if(!item){notify("Assign a character first.");return;}
+ const s=statsOf(item),form=$("stats-form");
+ for(const key of ["lifeMax","life","mentalMax","mental","toucher","critique","drame","resistance"])form.elements.namedItem(key).value=String(s[key]);
+ for(const key of ["espoir","deathdoor"]){
+  const group=form.querySelector('[data-check-group="'+key+'"]');group.replaceChildren();
+  s[key].forEach((checked,i)=>{const label=document.createElement("label");label.className="stats-edit-check";const input=document.createElement("input");input.type="checkbox";input.name=key;input.value=String(i);input.checked=checked;const text=document.createElement("span");text.textContent=String(i+1);label.append(input,text);group.append(label);});
+ }
+ $("stats-modal").hidden=false;
+}
+function closeStatsEditor(){$("stats-modal").hidden=true;}
+async function saveEditedStats(){
+ const item=active();if(!item)return;
+ const form=$("stats-form"),data=new FormData(form),next={};
+ for(const key of ["lifeMax","life","mentalMax","mental","toucher","critique","drame","resistance"])next[key]=Number(data.get(key));
+ next.lifeMax=Math.max(1,Math.min(999,next.lifeMax||10));next.mentalMax=Math.max(1,Math.min(999,next.mentalMax||10));
+ next.life=Math.max(-next.lifeMax,Math.min(next.lifeMax,Number.isFinite(next.life)?next.life:next.lifeMax));
+ next.mental=Math.max(-next.mentalMax,Math.min(next.mentalMax,Number.isFinite(next.mental)?next.mental:next.mentalMax));
+ for(const key of ["toucher","critique","drame","resistance"])if(!Number.isFinite(next[key]))next[key]=0;
+ for(const key of ["espoir","deathdoor"])next[key]=Array.from({length:6},(_,i)=>Array.from(form.querySelectorAll('input[name="'+key+'"]')).some(input=>Number(input.value)===i&&input.checked));
+ try{await update(item.id,d=>{d.stats=next;});closeStatsEditor();await refresh();}catch(e){console.error(e);notify("Could not save Stats: "+errorText(e));}
+}
+function handleStatsBarInput(event){
+ const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
+ const key=input.dataset.statBar,value=Number(input.value),max=Number(input.max);
+ const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=value+" / "+max;
+ const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
+ const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
+ if(input.dataset.range==="positive"&&value===0&&negative){negative.hidden=false;negative.value="0";}
+ if(input.dataset.range==="negative"&&positive)positive.value="0";
+ if(input.dataset.range==="negative"&&value<0&&valueLabel)valueLabel.textContent=value+" / "+max;
+}
+async function saveCurrentStat(input){
+ const item=active();if(!item)return;
+ const key=input.dataset.statBar,range=input.dataset.range;
+ const value=Number(input.value);
+ const next=statsOf(item);next[key]=range==="positive"?value:value;
+ try{await update(item.id,d=>{d.stats=next;});await refresh();}catch(e){console.error(e);notify("Could not update "+key+": "+errorText(e));}
 }
 
 const EFFECT_HELP={
@@ -257,6 +332,13 @@ OBR.onReady(()=>{void(async()=>{try{
 $("assign-character").addEventListener("click",async()=>{const candidate=characters.find(c=>c.id===selectedId);if(!candidate){notify("Select a character token on the map first.");return;}try{await setActive(candidate.id);notify(`${candidate.name||"Character"} is now assigned to your Effect Tracker.`);}catch(e){console.error(e);notify(`Could not assign character: ${errorText(e)}`);}});
  $("add-to-initiative").addEventListener("click",()=>{const candidate=characters.find(c=>c.id===selectedId);if(candidate)void addToInitiative(candidate.id);});
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
+ $("edit-stats").addEventListener("click",openStatsEditor);
+ $("cancel-stats").addEventListener("click",closeStatsEditor);
+ $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))closeStatsEditor();});
+ $("stats-form").addEventListener("submit",event=>{event.preventDefault();void saveEditedStats();});
+ $("stats-content").addEventListener("input",handleStatsBarInput);
+ $("stats-content").addEventListener("change",event=>{if(event.target.matches("input[data-stat-bar]"))void saveCurrentStat(event.target);});
+
  $("clear-effects").addEventListener("click",()=>void clearEffects());
  $("hit-effects").addEventListener("click",()=>void hitEffects());
  document.querySelectorAll(".modifier-charge").forEach(button=>button.addEventListener("click",()=>void applyModifier(button.dataset.effect,Number(button.dataset.charges))));
