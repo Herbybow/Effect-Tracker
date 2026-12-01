@@ -242,7 +242,7 @@ OBR.onReady(()=>{void(async()=>{try{
  $("open-initiative").addEventListener("click",async()=>{
   try{
    if(initiativeOpen){await OBR.popover.close(initiativePopoverId);initiativeOpen=false;return;}
-   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:1500,height:210,anchorReference:"POSITION",anchorPosition:{left:325,top:8},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});
+   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:1500,height:150,anchorReference:"POSITION",anchorPosition:{left:340,top:8},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});
    initiativeOpen=true;
   }catch(error){console.error(error);notify("Could not toggle Initiative: "+errorText(error));}
  });
