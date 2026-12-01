@@ -172,3 +172,12 @@
 header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .initiative-open{flex:0 0 auto;border:1px solid #625568;background:#393340;color:#f0e8f2;border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer}
 .initiative-open:hover{background:#49414c;border-color:#a99ab2}
+
+
+/* Compact baseline refinement */
+.app{padding-left:12px;padding-right:12px}
+.panel{padding:12px}
+.character-assignment h2{font-size:28px}
+.character-assignment>.panel{padding-top:9px;padding-bottom:9px}
+.current-list{gap:5px}
+.current-effect-row{margin-top:5px}
