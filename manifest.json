@@ -6,7 +6,7 @@
   "description": "Token-based status effects for Owlbear Rodeo: Bleed, Poison, and Fire.",
   "action": {
     "title": "Effect Tracker",
-    "icon": "https://herbybow.github.io/Effect-Tracker/icon.svg",
+    "icon": "https://herbybow.github.io/Effect-Tracker/Effects.svg",
     "popover": "https://herbybow.github.io/Effect-Tracker/?rev=20261126-v016-modifiers",
     "height": 1300,
     "width": 325
