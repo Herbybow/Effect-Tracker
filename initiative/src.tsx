@@ -119,5 +119,6 @@ function Tracker(){
    </Box>)}
   </Box>
  </Stack>;
+}
 function App(){const [ready,setReady]=useState(false);useEffect(()=>{OBR.scene.isReady().then(setReady);return OBR.scene.onReadyChange(setReady);},[]);return ready?<Tracker/>:<Typography sx={{p:2}}>Open a scene to use the initiative tracker</Typography>;}
 OBR.onReady(()=>ReactDOM.createRoot(document.getElementById("root")!).render(<App/>));
