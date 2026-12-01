@@ -22,7 +22,7 @@ function render(){
  const item=viewed(), full=!!item&&item.id===activeId;
  const assignButton=$("assign-character"), initiativeButton=$("add-to-initiative"), candidate=characters.find(c=>c.id===selectedId);
  const displayedCharacter=candidate||active();
- $("character-name").textContent=displayedCharacter?.name||"Select a character";
+ $("character-name").textContent=displayedCharacter?.name||"Select Character";
  assignButton.hidden=!candidate||candidate.id===activeId;
  assignButton.disabled=!candidate||candidate.id===activeId;
  assignButton.textContent="Assign";
