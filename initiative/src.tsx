@@ -87,9 +87,9 @@ function Tracker(){
  function changeCount(id:string,value:string){setItems(old=>old.map(i=>i.id===id?{...i,count:value}:i));OBR.scene.items.updateItems([id],sceneItems=>sceneItems.forEach(item=>{const m=item.metadata[INIT];if(valid(m))m.count=value;}));}
  return <Stack className="initiative-bar" height="100%" width="100%">
   <Box className="initiative-bar-header">
-   <Typography sx={{fontSize:"1rem",fontWeight:800,color:"#fff"}}>Initiative</Typography>
-   <Box sx={{display:"flex",alignItems:"center",gap:.5}}>
-    <IconButton aria-label="Next turn" title="Next turn" onClick={nextTurn} disabled={!items.length} size="small"><SkipNextRounded/></IconButton>
+   <Box sx={{display:"flex",alignItems:"center",gap:1}}>
+    <IconButton aria-label="Next turn" title="Next turn" onClick={nextTurn} disabled={!items.length} sx={{color:"#fff",width:48,height:48,"& .MuiSvgIcon-root":{fontSize:38},backgroundColor:"rgba(255,255,255,.10)",borderRadius:2,"&:hover":{backgroundColor:"rgba(255,255,255,.2)"}}}><SkipNextRounded/></IconButton>
+    <Typography sx={{fontSize:"1rem",fontWeight:800,color:"#fff"}}>Initiative</Typography>
    </Box>
   </Box>
   <Divider/>
