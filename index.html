@@ -107,14 +107,14 @@
       <form id="stats-form" class="stats-dialog">
         <h2>Edit Stats</h2>
         <div class="stats-edit-grid">
-          <label>Vie total<input name="lifeMax" type="number" min="1" max="999" required></label>
-          <label>Vie actuelle<input name="life" type="number" min="-999" max="999" required></label>
-          <label>Mental total<input name="mentalMax" type="number" min="1" max="999" required></label>
-          <label>Mental actuel<input name="mental" type="number" min="-999" max="999" required></label>
-          <label>Toucher<input name="toucher" type="number" min="-999" max="999" required></label>
-          <label>Critique<input name="critique" type="number" min="-999" max="999" required></label>
-          <label>Drame<input name="drame" type="number" min="-999" max="999" required></label>
-          <label>Résistances<input name="resistance" type="number" min="-999" max="999" required></label>
+          <label class="stats-edit-field"><span><img src="./effects/Gel.svg" alt="">Vie — total</span><input name="lifeMax" type="number" min="1" max="999" required></label>
+          <label class="stats-edit-field"><span><img src="./effects/Gel.svg" alt="">Mental — total</span><input name="mentalMax" type="number" min="1" max="999" required></label>
+          <label class="stats-edit-field"><span><img src="./effects/Toucher.svg" alt="">Toucher</span><input name="toucher" type="number" min="-999" max="999" required></label>
+          <div class="stats-edit-pair">
+            <label class="stats-edit-field"><span><img src="./effects/Critique.svg" alt="">Critique</span><input name="critique" type="number" min="-999" max="999" required></label>
+            <label class="stats-edit-field"><span><img src="./effects/Gel.svg" alt="">Drame</span><input name="drame" type="number" min="-999" max="999" required></label>
+          </div>
+          <label class="stats-edit-field"><span><img src="./effects/Résistance.svg" alt="">Résistances</span><input name="resistance" type="number" min="-999" max="999" required></label>
         </div>
         <div class="stats-edit-checks">
           <fieldset><legend>Espoir</legend><div class="stats-check-grid" data-check-group="espoir"></div></fieldset>

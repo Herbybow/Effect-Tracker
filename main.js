@@ -83,26 +83,34 @@ function statBarMarkup(key,label,max,value){
  '<input class="stat-range positive" data-stat-bar="'+key+'" data-range="positive" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+label+' positive bar">'+
  '<input class="stat-range negative" data-stat-bar="'+key+'" data-range="negative" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+label+' negative bar" '+(value<=0?'':'hidden')+'></div>';
 }
+function currentModifier(item,type){
+ return effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
+}
+function formatAdjusted(base,modifier){
+ const sign=modifier<0?" − ":" + ";
+ return base+(modifier?sign+Math.abs(modifier):"")+" = "+(base+modifier);
+}
 function renderStats(item){
  const panel=$("stats-panel"),content=$("stats-content");
  if(!panel||!content)return;
  panel.hidden=!item||item.id!==activeId;
  if(panel.hidden)return;
- const s=statsOf(item);
- const checks=(key)=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span></span></label>').join('')+'</div>';
+ const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance");
+ const checks=key=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span></span></label>').join('')+'</div>';
  content.innerHTML=
- '<div class="stats-row stats-life">'+statIcon("Gel.svg","Vie")+'<strong>Vie</strong>'+statBarMarkup("life","",s.lifeMax,s.life)+'</div>'+
- '<div class="stats-row stats-mental">'+statIcon("Gel.svg","Mental")+'<strong>Mental</strong>'+statBarMarkup("mental","",s.mentalMax,s.mental)+'</div>'+
- '<div class="stats-row">'+statIcon("Toucher.svg","Toucher")+'<strong>Toucher</strong><span class="stat-score">'+s.toucher+'</span></div>'+
- '<div class="stats-row">'+statIcon("Critique.svg","Critique")+'<strong>Critique</strong><span class="stat-score">'+s.critique+'</span>'+statIcon("Gel.svg","Drame")+'<strong class="drame-label">Drame</strong><span class="stat-score drame-score">'+s.drame+'</span></div>'+
- '<div class="stats-row"><button type="button" class="resistance-label" disabled>'+statIcon("Résistance.svg","Résistances")+'Résistances</button><span class="stat-score">'+s.resistance+'</span></div>'+
- '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Espoir")+'<strong>Espoir</strong>'+checks("espoir")+'</div>'+
- '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Deathdoor")+'<strong>Deathdoor</strong>'+checks("deathdoor")+'</div>';
+ '<div class="stats-row stats-life">'+statIcon("Gel.svg","Vie")+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
+ '<div class="stats-row stats-mental">'+statIcon("Gel.svg","Mental")+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
+ '<div class="stats-row stat-score-row">'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
+ '<div class="stats-row stat-score-row stats-crit-drama">'+statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong></div>'+
+ '<div class="stats-row stat-score-row">'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Espoir")+checks("espoir")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Deathdoor")+checks("deathdoor")+'</div>';
 }
+
 function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  const s=statsOf(item),form=$("stats-form");
- for(const key of ["lifeMax","life","mentalMax","mental","toucher","critique","drame","resistance"])form.elements.namedItem(key).value=String(s[key]);
+ for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance"])form.elements.namedItem(key).value=String(s[key]);
  for(const key of ["espoir","deathdoor"]){
   const group=form.querySelector('[data-check-group="'+key+'"]');group.replaceChildren();
   s[key].forEach((checked,i)=>{const label=document.createElement("label");label.className="stats-edit-check";const input=document.createElement("input");input.type="checkbox";input.name=key;input.value=String(i);input.checked=checked;const text=document.createElement("span");text.textContent=String(i+1);label.append(input,text);group.append(label);});
@@ -113,7 +121,8 @@ function closeStatsEditor(){$("stats-modal").hidden=true;}
 async function saveEditedStats(){
  const item=active();if(!item)return;
  const form=$("stats-form"),data=new FormData(form),next={};
- for(const key of ["lifeMax","life","mentalMax","mental","toucher","critique","drame","resistance"])next[key]=Number(data.get(key));
+ for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance"])next[key]=Number(data.get(key));
+ next.life=statsOf(item).life;next.mental=statsOf(item).mental;
  next.lifeMax=Math.max(1,Math.min(999,next.lifeMax||10));next.mentalMax=Math.max(1,Math.min(999,next.mentalMax||10));
  next.life=Math.max(-next.lifeMax,Math.min(next.lifeMax,Number.isFinite(next.life)?next.life:next.lifeMax));
  next.mental=Math.max(-next.mentalMax,Math.min(next.mentalMax,Number.isFinite(next.mental)?next.mental:next.mentalMax));
@@ -125,13 +134,13 @@ async function saveEditedStats(){
 async function saveStatsCheckbox(input){
  const item=active();if(!item)return;
  const key=input.dataset.statCheck,index=Number(input.value),checked=input.checked;
- try{await update(item.id,d=>{const s=statsOf(item);s[key][index]=checked;d.stats=s;});}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
+ try{await update(item.id,d=>{const s=statsOf(item);s[key]=s[key].map((_,i)=>checked?i<=index:i<index&&s[key][i]);d.stats=s;});await refresh();}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
 }
 
 function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
  const key=input.dataset.statBar,value=Number(input.value),max=Number(input.max);
- const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=value+" / "+max;
+ const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  if(input.dataset.range==="positive"&&value===0&&negative){negative.hidden=false;negative.value="0";}
