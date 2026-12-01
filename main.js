@@ -102,32 +102,6 @@ function rotateMarkerPosition(centerX,centerY,x,y,rotation){
  const dx=centerX-x,dy=centerY-y;
  return {x:centerX-(dx*Math.cos(radians)-dy*Math.sin(radians)),y:centerY-(dx*Math.sin(radians)+dy*Math.cos(radians))};
 }
-function getBundledMarkerPosition(character,bounds,count){
- const imgWidth=character.image.width,imgHeight=character.image.height;
- let markersWide,markersTall,positionStep,sizeInImage;
- if(imgHeight/imgWidth>1){
-  const aspect=imgHeight/imgWidth;
-  markersWide=5;
-  markersTall=Math.round(aspect*5);
-  positionStep=bounds.height/markersTall;
-  sizeInImage=imgHeight/markersTall;
- }else{
-  const aspect=imgWidth/imgHeight;
-  markersWide=Math.round(aspect*5);
-  markersTall=5;
-  positionStep=bounds.width/markersWide;
-  sizeInImage=imgWidth/markersWide;
- }
- const row=Math.floor(count/markersWide),column=count%markersWide;
- let x=character.position.x+positionStep*column;
- let y=character.position.y+positionStep*row;
- if(character.rotation!==0){
-  const rotated=rotateMarkerPosition(character.position.x,character.position.y,x,y,character.rotation);
-  x=rotated.x;y=rotated.y;
- }
- const cellSize=positionStep;
- return {position:{x,y},scale:cellSize/sizeInImage,rotation:character.rotation||0};
-}
 async function syncLocalEffectIcons(character=active()){
  const existing=await OBR.scene.local.getItems(item=>!!(item.metadata?.[NS]?.effectTrackerAssetTest||item.metadata?.[NS]?.effectTrackerMapIcon));
  const activeTypes=new Set();
@@ -139,12 +113,28 @@ async function syncLocalEffectIcons(character=active()){
  const orderedTypes=["bleed","poison","fire","regen","stunt","root","blind","silent","gel","mark","horror","shield","toucher","critique","resistance","esquive"];
  const orderedActive=orderedTypes.filter(type=>activeTypes.has(type)&&MAP_ICON_FILES[type]);
  const wanted=new Map();
- if(character&&bounds){
+ if(character&&bounds&&orderedActive.length){
+  // Reserve a compact marker zone immediately above the character token.
+  const zoneWidth=bounds.width*0.92;
+  const zoneHeight=bounds.height*0.30;
+  const gap=bounds.height*0.035;
+  const columns=Math.min(4,orderedActive.length);
+  const rows=Math.ceil(orderedActive.length/columns);
+  const cellWidth=zoneWidth/columns;
+  const cellHeight=zoneHeight/rows;
+  const targetIconHeight=Math.min(bounds.height*0.12,cellHeight*0.84);
+  const zoneLeft=bounds.min.x+(bounds.width-zoneWidth)/2;
+  const zoneTop=bounds.min.y-gap-zoneHeight;
   for(let index=0;index<orderedActive.length;index++){
    const type=orderedActive[index];
    const image=bundledEffectImage(type);
-   const placement=getBundledMarkerPosition(character,bounds,index);
-   wanted.set(type,{image,...placement});
+   const row=Math.floor(index/columns),column=index%columns;
+   const rowCount=Math.min(columns,orderedActive.length-row*columns);
+   const x=zoneLeft+cellWidth*(column+0.5);
+   const y=zoneTop+cellHeight*(row+0.5);
+   const rotated=character.rotation?rotateMarkerPosition(character.position.x,character.position.y,x,y,character.rotation):{x,y};
+   const scale=targetIconHeight/image.height;
+   wanted.set(type,{image,scale,rotation:character.rotation||0,position:rotated});
   }
  }
  const existingByType=new Map();
@@ -160,7 +150,7 @@ async function syncLocalEffectIcons(character=active()){
   const old=existingByType.get(type);
   if(old){
    const p=old.position||{},sc=old.scale||{};
-   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.scale)>0.01||Math.abs((sc.y??0)-geometry.scale)>0.01||Math.abs((old.rotation??0)-geometry.rotation)>0.01){
+   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.scale)>0.001||Math.abs((sc.y??0)-geometry.scale)>0.001||Math.abs((old.rotation??0)-geometry.rotation)>0.01){
     updates.push({id:old.id,position:geometry.position,scale:geometry.scale,image:geometry.image,rotation:geometry.rotation});
    }
    continue;
