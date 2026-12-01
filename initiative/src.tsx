@@ -117,6 +117,7 @@ function Tracker(){
     <Box className="initiative-effect-line initiative-fixed-row">
      {EFFECT_DEFS.filter(e=>["toucher","critique","resistance"].includes(e.type)).concat(VALUE_EFFECT_DEFS.filter(e=>e.type==="esquive")).map(e => (<Box key={e.type} className="initiative-effect-cell initiative-fixed-cell"><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{e.type==="esquive" ? (item.valueEffects.esquive || "") : (item.powerByEffect[e.type as EffectType] ?? "")}</Typography></Box>))}
     </Box>
+   </Box>)}
   </Box>
  </Stack>;
 }
