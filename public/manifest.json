@@ -1,15 +1,15 @@
 {
   "name": "Effect Tracker",
-  "version": "0.1.2",
+  "version": "0.1.7",
   "manifest_version": 1,
   "author": "Custom extension",
-  "description": "Token-based status effects for Owlbear Rodeo. First prototype: Bleed.",
+  "description": "Character effects and horizontal initiative tracker for Owlbear Rodeo.",
   "action": {
     "title": "Effect Tracker",
     "icon": "https://herbybow.github.io/Effect-Tracker/Effects.svg",
-    "popover": "https://herbybow.github.io/Effect-Tracker/",
-    "height": 620,
-    "width": 360
+    "popover": "https://herbybow.github.io/Effect-Tracker/?rev=20261202-integrated-initiative",
+    "height": 1350,
+    "width": 325
   },
   "icon": "https://herbybow.github.io/Effect-Tracker/Effects.svg"
 }
