@@ -77,11 +77,12 @@ function statsOf(item){
  return out;
 }
 function statIcon(file,alt){return '<img class="stats-icon" src="./effects/'+file+'" alt="'+alt+'">';}
-function statBarMarkup(key,label,max,value){
+function statBarMarkup(key,max,value){
  const positive=Math.max(0,value),negative=Math.min(0,value);
- return '<div class="stat-bar-block"><div class="stat-bar-head"><span>'+label+'</span><strong id="'+key+'-value">'+value+' / '+max+'</strong></div>'+
- '<input class="stat-range positive" data-stat-bar="'+key+'" data-range="positive" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+label+' positive bar">'+
- '<input class="stat-range negative" data-stat-bar="'+key+'" data-range="negative" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+label+' negative bar" '+(value<=0?'':'hidden')+'></div>';
+ return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
+ '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+key+' bar">'+
+ '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
+ '<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
  return effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
