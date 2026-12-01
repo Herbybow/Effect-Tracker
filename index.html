@@ -94,15 +94,11 @@
       <div class="action-buttons"><button id="clear-effects" class="secondary" type="button">Clear</button><button id="hit-effects" class="secondary" type="button">Hit</button></div>
     </section>
 
-    <section class="panel asset-import-panel">
-      <button id="select-map-icons" class="secondary" type="button">Map icon setup</button>
-    </section>
-
     <div id="effect-help" role="dialog" aria-live="polite"><strong id="effect-help-title"></strong><p id="effect-help-description"></p></div>
     <div id="toast" role="status" aria-live="polite"></div>
   </main>
   <script type="module">
-    import("./main.js?rev=20261127-v016-currentrow").catch((error) => {
+    import("./main.js?rev=20261201-v017-bundled-png").catch((error) => {
       console.error("Effect Tracker module failed to load:", error);
     });
   </script>
