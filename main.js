@@ -241,11 +241,11 @@ OBR.onReady(()=>{void(async()=>{try{
  const initiativePopoverId="com.effect-tracker/initiative-bar";
  $("open-initiative").addEventListener("click",async()=>{
   try{
-   const [position,width,height]=await Promise.all([OBR.viewport.getPosition(),OBR.viewport.getWidth(),OBR.viewport.getHeight()]);
-   const center=await OBR.viewport.transformPoint(position);
-   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:Math.max(320,Math.min(1600,width-24)),height:210,anchorReference:"POSITION",anchorPosition:{left:center.x,top:center.y+height/2-8},anchorOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},transformOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},disableClickAway:true,marginThreshold:8});
+   const [width,height]=await Promise.all([OBR.viewport.getWidth(),OBR.viewport.getHeight()]);
+   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:Math.max(320,Math.min(1600,width-24)),height:210,anchorReference:"POSITION",anchorPosition:{left:width/2,top:height-8},anchorOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},transformOrigin:{horizontal:"CENTER",vertical:"BOTTOM"},disableClickAway:true,marginThreshold:8});
   }catch(error){console.error(error);notify("Could not open Initiative: "+errorText(error));}
  });
+ OBR.action.onOpenChange(isOpen=>{if(!isOpen)void OBR.popover.close(initiativePopoverId);});
  OBR.contextMenu.create({id:"rodeo.owlbear.initiative-tracker/menu/toggle",icons:[
   {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Add to Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"},{key:["metadata",INIT_NS],value:undefined}],permissions:["UPDATE"]}},
   {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Remove from Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"}],permissions:["UPDATE"]}}
