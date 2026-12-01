@@ -106,7 +106,7 @@ async function syncLocalEffectIcons(character=active()){
  }
  const bounds=character?await OBR.scene.items.getItemBounds([character.id]):null;
  const iconRowHeight=bounds?Math.max(10,bounds.height*0.14):0;
- const outerGap=bounds?bounds.height*0.10:0;
+ const outerGap=bounds?bounds.height*0.06:0;
  const rowTypes=[["bleed","poison","fire","regen"],["stunt","root","blind","silent"],["gel","mark","horror","shield"],["toucher","critique","resistance","esquive"]];
  const activeRows=rowTypes.map(types=>types.filter(type=>activeTypes.has(type)&&MAP_ICON_FILES[type]));
  const visibleRows=activeRows.filter(row=>row.length>0);
