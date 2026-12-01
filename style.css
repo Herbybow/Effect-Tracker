@@ -155,3 +155,9 @@
 /* Character action stack: Assign above the Effects and Initiative icon row */
 .character-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
 .character-secondary-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+
+
+/* Character title occupies a full row; all controls sit beneath it */
+.character-assignment{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}
+.character-assignment h2{width:100%;max-width:100%}
+.character-actions{width:100%;align-items:flex-end}
