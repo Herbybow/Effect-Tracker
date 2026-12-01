@@ -12,7 +12,6 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import SkipNextRounded from "@mui/icons-material/SkipNextRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
-import CloseRounded from "@mui/icons-material/CloseRounded";
 import OBR, { buildLabel, isImage, Item, Player } from "@owlbear-rodeo/sdk";
 import "./style.css";
 
@@ -91,7 +90,6 @@ function Tracker(){
    <Typography sx={{fontSize:"1rem",fontWeight:800,color:"#fff"}}>Initiative</Typography>
    <Box sx={{display:"flex",alignItems:"center",gap:.5}}>
     <IconButton aria-label="Next turn" title="Next turn" onClick={nextTurn} disabled={!items.length} size="small"><SkipNextRounded/></IconButton>
-    <IconButton aria-label="Close initiative" title="Close" onClick={()=>void OBR.popover.close("com.effect-tracker/initiative-bar")} size="small"><CloseRounded/></IconButton>
    </Box>
   </Box>
   <Divider/>
