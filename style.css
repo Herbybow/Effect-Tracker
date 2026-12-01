@@ -161,3 +161,8 @@
 .character-assignment{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}
 .character-assignment h2{width:100%;max-width:100%}
 .character-actions{width:100%;align-items:flex-end}
+
+
+/* Current panel sits between the character label and its action buttons */
+.character-assignment>.panel{width:100%;margin:0 0 2px}
+.character-assignment>.character-actions{margin-top:0}
