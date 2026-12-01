@@ -40,7 +40,7 @@ function render(){
  const fourthValues=values.filter(e=>e.type==="esquive");
  const hasCurrent=firstEffects.length||secondValues.length||thirdEffects.length||thirdValues.length||fourthEffects.length||fourthValues.length;
  current.className=hasCurrent?"current-list":"empty";
- if(!item)current.textContent="Assign a character to see its current effects.";
+ if(!item)current.textContent="Select and Assign a Character";
  else if(!hasCurrent)current.textContent="No Effect";
  else {
   const chargeTag=effect=>{const tag=document.createElement("span");tag.className=`effect-tag effect-${effect.type}`;tag.style.minHeight=`${26+(Math.max(1,Number(effect.charges)||1)-1)*12}px`;const amount=document.createElement("span");amount.textContent=`${effect.charges}×${effect.power}`;const icon=document.createElement("img");icon.className="current-effect-icon";icon.src=`./effects/${effect.icon}`;icon.alt="";tag.append(amount,icon);return tag;};
