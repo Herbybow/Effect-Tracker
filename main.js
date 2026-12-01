@@ -1,4 +1,4 @@
-import OBR, { buildShape, buildImage, buildImageUpload, buildLabel } from "@owlbear-rodeo/sdk";
+import OBR, { buildImage, buildLabel } from "@owlbear-rodeo/sdk";
 const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
@@ -90,38 +90,14 @@ function showEffectHelp(type,anchor){
  tip.style.top=Math.min(window.innerHeight- tip.offsetHeight-8,rect.bottom+8)+"px";
 }
 
-const MAP_ICON_TYPES=["bleed","poison","fire","regen","stunt","root","blind","silent","gel","mark","horror","shield","toucher","critique","resistance","esquive"];
-async function selectBleedAttachment(){
- const button=$("select-map-icons");if(button)button.disabled=true;
- try{
-  const downloads=await OBR.assets.downloadImages(true," ","ATTACHMENT");
-  const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));
-  const assets={...(data.mapIconAssets||{})};
-  let imported=0;
-  for(const download of downloads||[]){
-   let normalized=String(download.name||"").trim().toLowerCase();
-   normalized=normalized.replace(/^effect tracker\s*-\s*/,"").replace(/\.png$/i,"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-   if(MAP_ICON_TYPES.includes(normalized)&&download.image?.url){
-    assets[normalized]=download.image;imported++;
-   }
-  }
-  data.mapIconAssets=assets;
-  await OBR.player.setMetadata({[NS]:data});personalData=data;
-  const missing=MAP_ICON_TYPES.filter(type=>!assets[type]);
-  await syncLocalEffectIcons(active());
-  if(!imported&&missing.length===MAP_ICON_TYPES.length){
-   notify("No matching PNG names were returned. In the picker, clear the search and select the Effect Tracker icons.");
-  }else if(missing.length){
-   notify(imported+" icon(s) saved. Still missing: "+missing.join(", ")+". You can select the remaining icons with this button.");
-  }else{
-   notify("All effect icons saved to your player profile. They will be used automatically from now on.");
-  }
- }catch(error){console.error(error);notify("Attachment selection failed: "+errorText(error));}
- finally{if(button)button.disabled=false;}
+const MAP_ICON_FILES={bleed:"Bleed.png",poison:"Poison.png",fire:"Fire.png",regen:"Regen.png",stunt:"Stunt.png",root:"Root.png",blind:"Blind.png",silent:"Silent.png",gel:"Gel.png",mark:"Mark.png",horror:"Horror.png",shield:"Shield.png",toucher:"Toucher.png",critique:"Critique.png",resistance:"Résistance.png",esquive:"Esquive.png"};
+function bundledEffectImage(type){
+ const file=MAP_ICON_FILES[type];
+ if(!file)return null;
+ return {width:512,height:512,mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
 }
 async function syncLocalEffectIcons(character=active()){
- const existing=await OBR.scene.local.getItems(item=>!!item.metadata?.[NS]?.effectTrackerAssetTest);
- const assets=personalData?.mapIconAssets||{};
+ const existing=await OBR.scene.local.getItems(item=>!!(item.metadata?.[NS]?.effectTrackerAssetTest||item.metadata?.[NS]?.effectTrackerMapIcon));
  const activeTypes=new Set();
  if(character){
   for(const effect of effectsOf(character))if(effect.charges>0)activeTypes.add(effect.type);
@@ -135,15 +111,15 @@ async function syncLocalEffectIcons(character=active()){
  const rowTypes=[["bleed","poison","fire","regen"],["stunt","root","blind","silent"],["gel","mark","horror","shield"],["toucher","critique","resistance","esquive"]];
  const wanted=new Map();
  for(const type of activeTypes){
-  const asset=assets[type];if(!asset?.url)continue;
+  const image=bundledEffectImage(type);if(!image)continue;
   const row=rowTypes.findIndex(types=>types.includes(type));if(row<0)continue;
   const index=rowTypes[row].indexOf(type);
   const size=Math.max(0.001,Math.min(height*0.02,bounds.width/4*0.02));
-  wanted.set(type,{asset,size,position:{x:left+bounds.width*(0.0625+index*0.25),y:slotTop+height*(row+0.7)}});
+  wanted.set(type,{image,size,position:{x:left+bounds.width*(0.0625+index*0.25),y:slotTop+height*(row+0.7)}});
  }
  const existingByType=new Map();
  for(const item of existing){
-  const meta=item.metadata?.[NS]?.effectTrackerAssetTest;
+  const meta=item.metadata?.[NS]?.effectTrackerMapIcon||item.metadata?.[NS]?.effectTrackerAssetTest;
   if(meta?.characterId!==character?.id||!wanted.has(meta?.type)){
    await OBR.scene.local.deleteItems([item.id]);continue;
   }
@@ -154,19 +130,19 @@ async function syncLocalEffectIcons(character=active()){
   const old=existingByType.get(type);
   if(old){
    const p=old.position||{},sc=old.scale||{};
-   if(Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.size)>0.01||Math.abs((sc.y??0)-geometry.size)>0.01){
-    updates.push({id:old.id,position:geometry.position,size:geometry.size});
+   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.size)>0.01||Math.abs((sc.y??0)-geometry.size)>0.01){
+    updates.push({id:old.id,position:geometry.position,size:geometry.size,image:geometry.image});
    }
    continue;
   }
-  const icon=buildImage(geometry.asset,{offset:{x:0,y:0},dpi:256}).scale({x:geometry.size,y:geometry.size})
+  const icon=buildImage(geometry.image,{offset:{x:0,y:0},dpi:256}).scale({x:geometry.size,y:geometry.size})
    .position(geometry.position).layer("ATTACHMENT").attachedTo(character.id).disableHit(true).locked(true)
-   .metadata({[NS]:{effectTrackerAssetTest:{characterId:character.id,type}}}).build();
+   .metadata({[NS]:{effectTrackerMapIcon:{characterId:character.id,type}}}).build();
   additions.push(icon);
  }
  if(updates.length)await OBR.scene.local.updateItems(updates.map(x=>x.id),items=>items.map(item=>{
   const update=updates.find(x=>x.id===item.id);
-  return update?{...item,position:update.position,scale:{x:update.size,y:update.size}}:item;
+  return update?{...item,image:update.image,position:update.position,scale:{x:update.size,y:update.size}}:item;
  }));
  if(additions.length)await OBR.scene.local.addItems(additions);
 }
@@ -252,7 +228,6 @@ OBR.onReady(()=>{void(async()=>{try{
  document.querySelectorAll(".value-effect-column button[data-value]").forEach(b=>b.addEventListener("click",()=>setValueEffect(b.dataset.effect,Number(b.dataset.value))));
 $("assign-character").addEventListener("click",async()=>{const candidate=characters.find(c=>c.id===selectedId);if(!candidate){notify("Select a character token on the map first.");return;}try{await setActive(candidate.id);notify(`${candidate.name||"Character"} is now assigned to your Effect Tracker.`);}catch(e){console.error(e);notify(`Could not assign character: ${errorText(e)}`);}});
  $("add-to-initiative").addEventListener("click",()=>{const candidate=characters.find(c=>c.id===selectedId);if(candidate)void addToInitiative(candidate.id);});
- $("select-map-icons").addEventListener("click",()=>void selectBleedAttachment());
  $("clear-effects").addEventListener("click",()=>void clearEffects());
  $("hit-effects").addEventListener("click",()=>void hitEffects());
  document.querySelectorAll(".modifier-charge").forEach(button=>button.addEventListener("click",()=>void applyModifier(button.dataset.effect,Number(button.dataset.charges))));
