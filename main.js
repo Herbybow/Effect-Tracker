@@ -127,7 +127,8 @@ async function saveStatsCheckbox(input){
  const key=input.dataset.statCheck,index=Number(input.value),checked=input.checked;
  try{await update(item.id,d=>{const s=statsOf(item);s[key][index]=checked;d.stats=s;});}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
 }
-\nfunction handleStatsBarInput(event){
+
+function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
  const key=input.dataset.statBar,value=Number(input.value),max=Number(input.max);
  const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=value+" / "+max;
