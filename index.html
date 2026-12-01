@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Effect Tracker</title>
-  <link rel="stylesheet" href="./style.css?rev=20261201-effects-toggle-wide" />
+  <link rel="stylesheet" href="./style.css?rev=20261202-integrated-initiative" />
 </head>
 <body>
   <main class="app">
     <header>
       <div class="brand"><img src="./Effects.svg" alt=""/><div><h1>Effect Tracker</h1></div></div>
+      <button id="open-initiative" class="initiative-open" type="button" title="Open Initiative tracker">Initiative</button>
     </header>
 
     <div class="character-assignment">
@@ -99,7 +100,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
   </main>
   <script type="module">
-    import("./main.js?rev=20261201-character-layout").catch((error) => {
+    import("./main.js?rev=20261202-integrated-initiative").catch((error) => {
       console.error("Effect Tracker module failed to load:", error);
     });
   </script>
