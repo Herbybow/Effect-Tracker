@@ -186,3 +186,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 /* Slightly smaller Current heading and effect labels */
 .character-assignment>.panel .section-title h2{font-size:12px}
 .current-effect-row>.effect-tag,.current-effect-row>.value-effect-tag{font-size:10px}
+
+
+/* Put Current after all character controls at the bottom of Effect Tracker. */
+.character-assignment{display:flex;flex-direction:column}
+.character-assignment>.panel{order:3;margin-top:8px;margin-bottom:0}
+.character-assignment>.character-actions{order:2}
+.character-assignment>h2{order:1}
