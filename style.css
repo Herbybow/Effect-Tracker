@@ -202,7 +202,7 @@ html::-webkit-scrollbar-track{background:transparent}
 html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px}
 
 /* Character Stats panel */
-.stats-panel{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 11px;background:#211e26;border:1px solid #49414f;border-radius:9px}
+.stats-panel{order:1.5;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 11px;background:#211e26;border:1px solid #49414f;border-radius:9px}
 .stats-heading h3{margin:0 0 8px;font-size:13px;color:#ddd;font-weight:800;letter-spacing:.04em}
 .stats-content{display:flex;flex-direction:column;gap:7px}
 .stats-row{display:grid;grid-template-columns:22px minmax(72px,auto) minmax(0,1fr);align-items:center;gap:7px;min-height:27px;color:#eee;font-size:12px}
@@ -221,7 +221,7 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-row:has(.stat-bar-block){grid-template-columns:22px 52px minmax(0,1fr)}
 .stats-check-row{grid-template-columns:22px 72px minmax(0,1fr)}
 .stat-checks{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.stat-check{display:flex;align-items:center;justify-content:center;height:20px;border:1px solid #5b5362;border-radius:4px;background:#302b35;color:#a8e4ce;font-size:13px;font-weight:900}
+.stat-check{display:flex;align-items:center;justify-content:center;height:20px;border:1px solid #5b5362;border-radius:4px;background:#302b35;color:#a8e4ce;font-size:13px;font-weight:900;cursor:pointer}.stat-check input{position:absolute;opacity:0;width:1px;height:1px}.stat-check:has(input:checked){background:#25483d;border-color:#70b9a2}.stat-check span:before{content:"";}.stat-check input:checked+span:before{content:"✓"}.stat-check input:focus-visible+span{outline:2px solid #a8e4ce;outline-offset:2px}
 .stat-check.checked{background:#25483d;border-color:#70b9a2}
 .resistance-label{display:flex;align-items:center;gap:5px;padding:0;border:0;background:transparent;color:#eee;font-size:12px;font-weight:800;text-align:left}
 .resistance-label .stats-icon{width:20px;height:20px}

@@ -89,7 +89,7 @@ function renderStats(item){
  panel.hidden=!item||item.id!==activeId;
  if(panel.hidden)return;
  const s=statsOf(item);
- const checks=(key)=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<span class="stat-check '+(s[key][i]?'checked':'')+'">'+(s[key][i]?'✓':'')+'</span>').join('')+'</div>';
+ const checks=(key)=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span></span></label>').join('')+'</div>';
  content.innerHTML=
  '<div class="stats-row stats-life">'+statIcon("Gel.svg","Vie")+'<strong>Vie</strong>'+statBarMarkup("life","",s.lifeMax,s.life)+'</div>'+
  '<div class="stats-row stats-mental">'+statIcon("Gel.svg","Mental")+'<strong>Mental</strong>'+statBarMarkup("mental","",s.mentalMax,s.mental)+'</div>'+
@@ -121,7 +121,13 @@ async function saveEditedStats(){
  for(const key of ["espoir","deathdoor"])next[key]=Array.from({length:6},(_,i)=>Array.from(form.querySelectorAll('input[name="'+key+'"]')).some(input=>Number(input.value)===i&&input.checked));
  try{await update(item.id,d=>{d.stats=next;});closeStatsEditor();await refresh();}catch(e){console.error(e);notify("Could not save Stats: "+errorText(e));}
 }
-function handleStatsBarInput(event){
+
+async function saveStatsCheckbox(input){
+ const item=active();if(!item)return;
+ const key=input.dataset.statCheck,index=Number(input.value),checked=input.checked;
+ try{await update(item.id,d=>{const s=statsOf(item);s[key][index]=checked;d.stats=s;});}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
+}
+\nfunction handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
  const key=input.dataset.statBar,value=Number(input.value),max=Number(input.max);
  const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=value+" / "+max;
@@ -337,6 +343,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))closeStatsEditor();});
  $("stats-form").addEventListener("submit",event=>{event.preventDefault();void saveEditedStats();});
  $("stats-content").addEventListener("input",handleStatsBarInput);
+ $("stats-content").addEventListener("change",event=>{if(event.target.matches("input[data-stat-check]"))void saveStatsCheckbox(event.target);});
  $("stats-content").addEventListener("change",event=>{if(event.target.matches("input[data-stat-bar]"))void saveCurrentStat(event.target);});
 
  $("clear-effects").addEventListener("click",()=>void clearEffects());
