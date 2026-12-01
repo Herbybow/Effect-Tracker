@@ -105,18 +105,24 @@ async function syncLocalEffectIcons(character=active()){
   for(const effect of valueEffectsOf(character))if(effect.value>0)activeTypes.add(effect.type);
  }
  const bounds=character?await OBR.scene.items.getItemBounds([character.id]):null;
- const height=bounds?Math.max(10,bounds.height*0.14):0;
+ const iconHeight=bounds?Math.max(10,bounds.height*0.14):0;
  const outerGap=bounds?bounds.height*0.10:0;
- const slotTop=bounds?bounds.min.y-outerGap-height*4:0;
- const left=bounds?bounds.min.x:0;
- const rowTypes=[["bleed","poison","fire","regen"],["stunt","root","blind","silent"],["gel","mark","horror","shield"],["toucher","critique","resistance","esquive"]];
+ const orderedTypes=["bleed","poison","fire","regen","stunt","root","blind","silent","gel","mark","horror","shield","toucher","critique","resistance","esquive"];
+ const orderedActive=orderedTypes.filter(type=>activeTypes.has(type)&&MAP_ICON_FILES[type]);
+ const rowCount=Math.ceil(orderedActive.length/4);
  const wanted=new Map();
- for(const type of activeTypes){
-  const image=bundledEffectImage(type);if(!image)continue;
-  const row=rowTypes.findIndex(types=>types.includes(type));if(row<0)continue;
-  const index=rowTypes[row].indexOf(type);
-  const size=Math.max(0.001,Math.min(height*0.02,bounds.width/4*0.02));
-  wanted.set(type,{image,size,position:{x:left+bounds.width*(0.0625+index*0.25),y:slotTop+height*(row+0.7)}});
+ if(bounds&&rowCount){
+  const iconSize=Math.max(0.001,Math.min(iconHeight*0.02,bounds.width/4*0.02));
+  for(let index=0;index<orderedActive.length;index++){
+   const type=orderedActive[index];
+   const row=Math.floor(index/4);
+   const rowStart=row*4;
+   const itemsInRow=Math.min(4,orderedActive.length-rowStart);
+   const column=index-rowStart;
+   const xFraction=(column+0.5)/itemsInRow;
+   const y=bounds.min.y-outerGap-iconHeight*rowCount+iconHeight*(row+0.7);
+   wanted.set(type,{image:bundledEffectImage(type),size:iconSize,position:{x:bounds.min.x+bounds.width*xFraction,y}});
+  }
  }
  const existingByType=new Map();
  for(const item of existing){
