@@ -40,8 +40,8 @@ html,body,#root{width:100%;height:100%;min-height:0;overflow:hidden;background:t
 .initiative-entry{box-sizing:border-box;flex:0 0 245px;min-width:245px;padding:8px 10px 7px;border-right:2px solid rgba(255,255,255,.22);display:flex;flex-direction:column;justify-content:flex-start;gap:7px;cursor:default}
 .initiative-entry:last-child{border-right:0}
 .initiative-entry.is-active{background:rgba(255,255,255,.09);box-shadow:inset 0 3px 0 var(--initiative-player-color, #e7c56d)}
-.initiative-active-portrait{display:block;box-sizing:border-box;width:68px;height:68px;flex:0 0 68px;align-self:flex-start;margin:3px 0 0 7px;padding:0;border:0;border-radius:4px;overflow:hidden;background:transparent;cursor:pointer;touch-action:manipulation}
-.initiative-active-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none}
+.initiative-active-portrait{display:block;box-sizing:border-box;width:95px;height:95px;min-width:95px;min-height:95px;aspect-ratio:1/1;flex:0 0 95px;align-self:center;margin:0 7px;padding:0;border:0;border-radius:4px;overflow:hidden;background:transparent;cursor:pointer;touch-action:manipulation}
+.initiative-active-portrait img{display:block;box-sizing:border-box;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center top;pointer-events:none}
 .initiative-active-portrait:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .initiative-entry-heading{display:flex;align-items:center;gap:7px;min-height:24px}
 .initiative-score{width:38px;flex:0 0 38px;border-bottom:1px solid rgba(255,255,255,.35)}
