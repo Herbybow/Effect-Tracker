@@ -94,13 +94,7 @@ const MAP_ICON_FILES={bleed:"Bleed.png",poison:"Poison.png",fire:"Fire.png",rege
 function bundledEffectImage(type){
  const file=MAP_ICON_FILES[type];
  if(!file)return null;
- const dimensions={bleed:[61,83],poison:[58,81],fire:[61,83],regen:[60,83],stunt:[88,87],root:[78,66],blind:[84,61],silent:[82,69],gel:[67,77],mark:[79,68],horror:[82,74],shield:[69,76],toucher:[70,66],critique:[88,85],resistance:[77,77],esquive:[60,65]}[type];
- return {width:dimensions[0],height:dimensions[1],mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
-}
-function rotateMarkerPosition(centerX,centerY,x,y,rotation){
- const radians=rotation*Math.PI/180;
- const dx=centerX-x,dy=centerY-y;
- return {x:centerX-(dx*Math.cos(radians)-dy*Math.sin(radians)),y:centerY-(dx*Math.sin(radians)+dy*Math.cos(radians))};
+ return {width:512,height:512,mime:"image/png",url:new URL("./PNG/"+file,document.baseURI).href};
 }
 async function syncLocalEffectIcons(character=active()){
  const existing=await OBR.scene.local.getItems(item=>!!(item.metadata?.[NS]?.effectTrackerAssetTest||item.metadata?.[NS]?.effectTrackerMapIcon));
@@ -110,31 +104,26 @@ async function syncLocalEffectIcons(character=active()){
   for(const effect of valueEffectsOf(character))if(effect.value>0)activeTypes.add(effect.type);
  }
  const bounds=character?await OBR.scene.items.getItemBounds([character.id]):null;
- const orderedTypes=["bleed","poison","fire","regen","stunt","root","blind","silent","gel","mark","horror","shield","toucher","critique","resistance","esquive"];
- const orderedActive=orderedTypes.filter(type=>activeTypes.has(type)&&MAP_ICON_FILES[type]);
+ const iconRowHeight=bounds?Math.max(10,bounds.height*0.14):0;
+ const outerGap=bounds?bounds.height*0.10:0;
+ const rowTypes=[["bleed","poison","fire","regen"],["stunt","root","blind","silent"],["gel","mark","horror","shield"],["toucher","critique","resistance","esquive"]];
+ const activeRows=rowTypes.map(types=>types.filter(type=>activeTypes.has(type)&&MAP_ICON_FILES[type]));
+ const visibleRows=activeRows.filter(row=>row.length>0);
  const wanted=new Map();
- if(character&&bounds&&orderedActive.length){
-  // Reserve a compact marker zone immediately above the character token.
-  const zoneWidth=bounds.width*0.92;
-  const zoneHeight=bounds.height*0.30;
-  const gap=bounds.height*0.035;
-  const columns=Math.min(4,orderedActive.length);
-  const rows=Math.ceil(orderedActive.length/columns);
-  const cellWidth=zoneWidth/columns;
-  const cellHeight=zoneHeight/rows;
-  const targetIconHeight=Math.min(bounds.height*0.12,cellHeight*0.84);
-  const zoneLeft=bounds.min.x+(bounds.width-zoneWidth)/2;
-  const zoneTop=bounds.min.y-gap-zoneHeight;
-  for(let index=0;index<orderedActive.length;index++){
-   const type=orderedActive[index];
-   const image=bundledEffectImage(type);
-   const row=Math.floor(index/columns),column=index%columns;
-   const rowCount=Math.min(columns,orderedActive.length-row*columns);
-   const x=zoneLeft+cellWidth*(column+0.5);
-   const y=zoneTop+cellHeight*(row+0.5);
-   const rotated=character.rotation?rotateMarkerPosition(character.position.x,character.position.y,x,y,character.rotation):{x,y};
-   const scale=targetIconHeight/image.height;
-   wanted.set(type,{image,scale,rotation:character.rotation||0,position:rotated});
+ if(bounds&&visibleRows.length){
+  const iconScale=Math.max(0.001,Math.min(iconRowHeight*0.02,bounds.width/4*0.02));
+  for(let rowIndex=0;rowIndex<visibleRows.length;rowIndex++){
+   const row=visibleRows[rowIndex];
+   // Stack active rows upward from the character; adding a lower row shifts
+   // the existing rows up by exactly one row slot.
+   const verticalSlots=visibleRows.length-rowIndex-0.7;
+   const y=bounds.min.y-outerGap-iconRowHeight*verticalSlots;
+   for(let column=0;column<row.length;column++){
+    const type=row[column];
+    const image=bundledEffectImage(type);
+    const x=bounds.min.x+bounds.width*(0.0625+column*0.25);
+    wanted.set(type,{image,size:iconScale,position:{x,y}});
+   }
   }
  }
  const existingByType=new Map();
@@ -150,19 +139,19 @@ async function syncLocalEffectIcons(character=active()){
   const old=existingByType.get(type);
   if(old){
    const p=old.position||{},sc=old.scale||{};
-   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.scale)>0.001||Math.abs((sc.y??0)-geometry.scale)>0.001||Math.abs((old.rotation??0)-geometry.rotation)>0.01){
-    updates.push({id:old.id,position:geometry.position,scale:geometry.scale,image:geometry.image,rotation:geometry.rotation});
+   if(old.image?.url!==geometry.image.url||Math.abs((p.x??0)-geometry.position.x)>0.01||Math.abs((p.y??0)-geometry.position.y)>0.01||Math.abs((sc.x??0)-geometry.size)>0.01||Math.abs((sc.y??0)-geometry.size)>0.01){
+    updates.push({id:old.id,position:geometry.position,size:geometry.size,image:geometry.image});
    }
    continue;
   }
-  const icon=buildImage(geometry.image,character.grid).scale({x:geometry.scale,y:geometry.scale})
-   .rotation(geometry.rotation).position(geometry.position).layer("ATTACHMENT").attachedTo(character.id).disableHit(true).locked(true)
+  const icon=buildImage(geometry.image,{offset:{x:0,y:0},dpi:256}).scale({x:geometry.size,y:geometry.size})
+   .position(geometry.position).layer("ATTACHMENT").attachedTo(character.id).disableHit(true).locked(true)
    .metadata({[NS]:{effectTrackerMapIcon:{characterId:character.id,type}}}).build();
   additions.push(icon);
  }
  if(updates.length)await OBR.scene.local.updateItems(updates.map(x=>x.id),items=>items.map(item=>{
   const update=updates.find(x=>x.id===item.id);
-  return update?{...item,image:update.image,position:update.position,scale:{x:update.scale,y:update.scale},rotation:update.rotation}:item;
+  return update?{...item,image:update.image,position:update.position,scale:{x:update.size,y:update.size}}:item;
  }));
  if(additions.length)await OBR.scene.local.addItems(additions);
 }
