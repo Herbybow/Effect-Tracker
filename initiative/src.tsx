@@ -85,6 +85,9 @@ function Tracker(){
   });
  }
  function changeCount(id:string,value:string){setItems(old=>old.map(i=>i.id===id?{...i,count:value}:i));OBR.scene.items.updateItems([id],sceneItems=>sceneItems.forEach(item=>{const m=item.metadata[INIT];if(valid(m))m.count=value;}));}
+ const visualItems=items.filter(item=>item.visible||role==="GM").sort((a,b)=>parseFloat(b.count)-parseFloat(a.count));
+ const activeIndex=visualItems.findIndex(item=>item.active);
+ const rotatedItems=activeIndex>0?[...visualItems.slice(activeIndex),...visualItems.slice(0,activeIndex)]:visualItems;
  return <Stack className="initiative-bar" height="100%" width="100%">
   <Box className="initiative-bar-header">
    <Box sx={{display:"flex",alignItems:"center",gap:1}}>
@@ -95,7 +98,7 @@ function Tracker(){
   <Divider/>
   {!items.length&&<Typography variant="caption" sx={{px:2,py:2,color:"rgba(255,255,255,.7)"}}>Select a character on the map and use “Add to Initiative” in Effect Tracker.</Typography>}
   <Box className="initiative-entries">
-   {items.filter(item=>item.visible||role==="GM").sort((a,b)=>parseFloat(b.count)-parseFloat(a.count)).map(item=><Box key={item.id} className={`initiative-entry ${item.active?"is-active":""}`} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
+   {rotatedItems.map(item=><Box key={item.id} className={`initiative-entry ${item.active?"is-active":""}`} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
     <Box className="initiative-entry-heading">
      {!item.visible&&role==="GM"&&<VisibilityOffRounded fontSize="small" sx={{opacity:.55}}/>}
      <Typography component="span" sx={{fontWeight:700,fontSize:".88rem",lineHeight:1.2,overflowWrap:"anywhere",minWidth:0,flex:1}}>{item.name}</Typography>
