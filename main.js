@@ -237,12 +237,14 @@ async function applyModifier(type,charges){
 async function hitEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["stunt","gel","esquive"]){const value=Math.max(0,Number(d.effects[type])||0);if(value>0){d.effects[type]=Math.max(0,value-1);changed=true;}}for(const type of ["mark","shield"]){const raw=d.effects[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}});if(!changed){notify("No Stunt, Gel, Mark or Shield to reduce.");return;}notify("Hit applied: Stunt/Gel power and Mark/Shield charges reduced by 1.");await refresh();}catch(e){console.error(e);notify(`Could not apply Hit: ${errorText(e)}`);}}
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=Array.isArray(v)?v:(v&&typeof v==="object"?[v]:[]);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
- await OBR.action.setHeight(1300);await OBR.action.setWidth(325);
- const initiativePopoverId="com.effect-tracker/initiative-bar";
+ await OBR.action.setHeight(1300);await OBR.action.setWidth(316);
+ const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
   try{
-   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:1600,height:210,anchorReference:"POSITION",anchorPosition:{left:340,top:8},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});
-  }catch(error){console.error(error);notify("Could not open Initiative: "+errorText(error));}
+   if(initiativeOpen){await OBR.popover.close(initiativePopoverId);initiativeOpen=false;return;}
+   await OBR.popover.open({id:initiativePopoverId,url:"https://herbybow.github.io/Effect-Tracker/initiative/",width:1500,height:210,anchorReference:"POSITION",anchorPosition:{left:325,top:8},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});
+   initiativeOpen=true;
+  }catch(error){console.error(error);notify("Could not toggle Initiative: "+errorText(error));}
  });
  OBR.contextMenu.create({id:"rodeo.owlbear.initiative-tracker/menu/toggle",icons:[
   {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Add to Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"},{key:["metadata",INIT_NS],value:undefined}],permissions:["UPDATE"]}},
