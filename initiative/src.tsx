@@ -12,6 +12,7 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import SkipNextRounded from "@mui/icons-material/SkipNextRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import OBR, { buildLabel, isImage, Item, Player } from "@owlbear-rodeo/sdk";
 import "./style.css";
 
@@ -44,12 +45,7 @@ function Tracker(){
   }));
   OBR.scene.items.getItems().then(refresh); return OBR.scene.items.onChange(refresh);
  },[]);
- useEffect(()=>{
-  OBR.contextMenu.create({id:"rodeo.owlbear.initiative-tracker/menu/toggle",icons:[
-   {icon:"https://herbybow.github.io/Effect-Tracker/initiative/icon.svg",label:"Add to Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"},{key:["metadata",INIT],value:undefined}],permissions:["UPDATE"]}},
-   {icon:"https://herbybow.github.io/Effect-Tracker/initiative/icon.svg",label:"Remove from Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"}],permissions:["UPDATE"]}}
-  ],onClick(c){OBR.scene.items.updateItems(c.items,sceneItems=>{const add=sceneItems.every(i=>i.metadata[INIT]===undefined);sceneItems.forEach((item,index)=>{if(add)item.metadata[INIT]={count:String(index),active:false};else delete item.metadata[INIT];});});}});
- },[]);
+
  async function nextTurn(){
   const sorted=[...items].sort((a,b)=>parseFloat(b.count)-parseFloat(a.count)); if(!sorted.length)return;
   const previous=sorted.find(i=>i.active), index=sorted.findIndex(i=>i.active), next=sorted[index<0?0:(index+1)%sorted.length];
@@ -90,15 +86,38 @@ function Tracker(){
   });
  }
  function changeCount(id:string,value:string){setItems(old=>old.map(i=>i.id===id?{...i,count:value}:i));OBR.scene.items.updateItems([id],sceneItems=>sceneItems.forEach(item=>{const m=item.metadata[INIT];if(valid(m))m.count=value;}));}
- return <Stack height="100vh">
-  <CardHeader title="Initiative" action={<IconButton aria-label="Next turn" onClick={nextTurn} disabled={!items.length}><SkipNextRounded/></IconButton>} titleTypographyProps={{sx:{fontSize:"1.125rem",fontWeight:"bold",lineHeight:"32px",color:"text.primary"}}}/>
-  <Divider variant="middle"/>
-  {!items.length&&<Typography variant="caption" sx={{px:2,py:1,color:"text.secondary"}}>Select a character to start initiative</Typography>}
-  <Box sx={{overflowY:"auto"}}><List sx={{py:0}}>{items.sort((a,b)=>parseFloat(b.count)-parseFloat(a.count)).map(item=>item.visible||role==="GM"?<ListItem key={item.id} divider selected={item.active} sx={{pr:2,py:"1px",minHeight:0}} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
-   {!item.visible&&role==="GM"&&<VisibilityOffRounded fontSize="small" sx={{mr:1,opacity:.5}}/>}
-   <ListItemText disableTypography sx={{width:"100%",minWidth:0,my:0}} primary={<Box sx={{display:"flex",flexDirection:"column",alignItems:"stretch",width:"100%",minWidth:0,gap:"0px"}}><Box sx={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minWidth:0,gap:1}}><Typography component="span" sx={{fontWeight:600,lineHeight:1.25,whiteSpace:"normal",overflowWrap:"anywhere",minWidth:0,flex:1}}>{item.name}</Typography><Input disableUnderline sx={{width:42,flex:"0 0 42px"}} inputProps={{sx:{textAlign:"right",padding:"2px 0"}}} value={item.count} onChange={e=>changeCount(item.id,e.target.value)}/></Box><Box sx={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr)) 42px",width:"100%",minWidth:0,alignItems:"center"}}>{EFFECT_DEFS.filter(e=>["bleed","poison","fire","regen"].includes(e.type)&&(item.activeEffects.includes(e.type)||!!item.turnDamageByEffect?.[e.type])).map(e=><Box key={e.type} sx={{minWidth:0,display:"flex",alignItems:"center",justifyContent:"flex-start"}}><Box sx={{display:"inline-flex",alignItems:"center",justifyContent:"flex-start",gap:"1px",whiteSpace:"nowrap"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/>{!!item.turnDamageByEffect?.[e.type]&&<Typography component="span" className={`initiative-damage initiative-${e.type}`}>{e.type==="regen"?"+":"−"}{item.turnDamageByEffect[e.type]}</Typography>}</Box></Box>)}<Box sx={{display:"flex",width:42,alignItems:"center",justifyContent:"flex-end"}}>{item.active&&item.turnDamageByEffect&&<Typography component="span" sx={{color:(item.turnDamage||0)<0?"#ff3030":"#39d66f",fontWeight:800,whiteSpace:"nowrap"}}>{(item.turnDamage||0)>0?"+":""}{item.turnDamage||0}</Typography>}</Box></Box><Box sx={{display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",flex:"1 1 0",minWidth:0,alignItems:"center"}}>{VALUE_EFFECT_DEFS.filter(e=>["stunt","root","blind","silent"].includes(e.type)&&!!item.valueEffects[e.type]).map(e=><Box key={e.type} sx={{minWidth:0,display:"flex",alignItems:"center",justifyContent:"flex-start"}}><Box sx={{display:"inline-flex",alignItems:"center",justifyContent:"flex-start",gap:"1px",whiteSpace:"nowrap"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{item.active?item.valueEffects[e.type]:""}</Typography></Box></Box>)}</Box><Box sx={{display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",flex:"1 1 0",minWidth:0,alignItems:"center"}}>{[...VALUE_EFFECT_DEFS.filter(e=>e.type==="gel"&&!!item.valueEffects[e.type]),...EFFECT_DEFS.filter(e=>["mark","horror","shield"].includes(e.type)&&item.activeEffects.includes(e.type))].map(e=><Box key={e.type} sx={{minWidth:0,display:"flex",alignItems:"center",justifyContent:"flex-start"}}><Box sx={{display:"inline-flex",alignItems:"center",justifyContent:"flex-start",gap:"1px",whiteSpace:"nowrap"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/>{e.type==="horror"?(item.active&&!!item.turnDamageByEffect?.[e.type]?<Typography component="span" className={`initiative-damage initiative-${e.type}`}>−{item.turnDamageByEffect[e.type]}</Typography>:null):<Typography component="span" className={`initiative-value initiative-${e.type}`}>{e.type==="gel"?item.valueEffects.gel:(item.chargeCounts[e.type as EffectType]||0)}</Typography>}</Box></Box>)}</Box><Box sx={{display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",width:"100%",minWidth:0,alignItems:"center"}}>{[...EFFECT_DEFS.filter(e=>["toucher","critique","resistance"].includes(e.type)&&item.activeEffects.includes(e.type)),...VALUE_EFFECT_DEFS.filter(e=>e.type==="esquive"&&!!item.valueEffects.esquive)].map(e=><Box key={e.type} sx={{minWidth:0,display:"flex",alignItems:"center",justifyContent:"flex-start"}}><Box sx={{display:"inline-flex",alignItems:"center",gap:"1px",whiteSpace:"nowrap"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{e.type==="esquive"?item.valueEffects.esquive:(item.powerByEffect[e.type as EffectType]??0)}</Typography></Box></Box>)}</Box></Box>}/>
-  </ListItem>:null)}</List></Box>
+ return <Stack className="initiative-bar" height="100%" width="100%">
+  <Box className="initiative-bar-header">
+   <Typography sx={{fontSize:"1rem",fontWeight:800,color:"#fff"}}>Initiative</Typography>
+   <Box sx={{display:"flex",alignItems:"center",gap:.5}}>
+    <IconButton aria-label="Next turn" title="Next turn" onClick={nextTurn} disabled={!items.length} size="small"><SkipNextRounded/></IconButton>
+    <IconButton aria-label="Close initiative" title="Close" onClick={()=>void OBR.popover.close("com.effect-tracker/initiative-bar")} size="small"><CloseRounded/></IconButton>
+   </Box>
+  </Box>
+  <Divider/>
+  {!items.length&&<Typography variant="caption" sx={{px:2,py:2,color:"rgba(255,255,255,.7)"}}>Select a character on the map and use “Add to Initiative” in Effect Tracker.</Typography>}
+  <Box className="initiative-entries">
+   {items.filter(item=>item.visible||role==="GM").sort((a,b)=>parseFloat(b.count)-parseFloat(a.count)).map(item=><Box key={item.id} className={`initiative-entry ${item.active?"is-active":""}`} onDoubleClick={async()=>{await OBR.player.select([item.id]);const bounds=await OBR.scene.items.getItemBounds([item.id]);const center=await OBR.viewport.transformPoint(bounds.center);const w=await OBR.viewport.getWidth(),h=await OBR.viewport.getHeight();const rel=await OBR.viewport.inverseTransformPoint({x:center.x-w/2,y:center.y-h/2});const scale=await OBR.viewport.getScale();await OBR.viewport.animateTo({scale,position:{x:-rel.x*scale,y:-rel.y*scale}});}}>
+    <Box className="initiative-entry-heading">
+     {!item.visible&&role==="GM"&&<VisibilityOffRounded fontSize="small" sx={{opacity:.55}}/>}
+     <Typography component="span" sx={{fontWeight:700,fontSize:".88rem",lineHeight:1.2,overflowWrap:"anywhere",minWidth:0,flex:1}}>{item.name}</Typography>
+     <Input disableUnderline className="initiative-score" value={item.count} onChange={e=>changeCount(item.id,e.target.value)} inputProps={{"aria-label":`Initiative for ${item.name}`,sx:{textAlign:"right",padding:"2px 0"}}}/>
+    </Box>
+    <Box className="initiative-effect-line">
+     {EFFECT_DEFS.filter(e=>["bleed","poison","fire","regen"].includes(e.type)&&(item.activeEffects.includes(e.type)||!!item.turnDamageByEffect?.[e.type])).map(e=><Box key={e.type} className="initiative-effect-cell"><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/>{!!item.turnDamageByEffect?.[e.type]&&<Typography component="span" className={`initiative-damage initiative-${e.type}`}>{e.type==="regen"?"+":"−"}{item.turnDamageByEffect[e.type]}</Typography>}</Box>)}
+     <Box className="initiative-total">{item.active&&item.turnDamageByEffect&&<Typography component="span" sx={{color:(item.turnDamage||0)<0?"#ff3030":"#39d66f",fontWeight:800,whiteSpace:"nowrap"}}>{(item.turnDamage||0)>0?"+":""}{item.turnDamage||0}</Typography>}</Box>
+    </Box>
+    <Box className="initiative-effect-line">
+     {VALUE_EFFECT_DEFS.filter(e=>["stunt","root","blind","silent"].includes(e.type)&&!!item.valueEffects[e.type]).map(e=><Box key={e.type} className="initiative-effect-cell"><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{item.active?item.valueEffects[e.type]:""}</Typography></Box>)}
+    </Box>
+    <Box className="initiative-effect-line">
+     {[...VALUE_EFFECT_DEFS.filter(e=>e.type==="gel"&&!!item.valueEffects[e.type]),...EFFECT_DEFS.filter(e=>["mark","horror","shield"].includes(e.type)&&item.activeEffects.includes(e.type))].map(e=><Box key={e.type} className="initiative-effect-cell"><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/>{e.type==="horror"?(item.active&&!!item.turnDamageByEffect?.[e.type]?<Typography component="span" className={`initiative-damage initiative-${e.type}`}>−{item.turnDamageByEffect[e.type]}</Typography>:null):<Typography component="span" className={`initiative-value initiative-${e.type}`}>{e.type==="gel"?item.valueEffects.gel:(item.chargeCounts[e.type as EffectType]||0)}</Typography>}</Box>)}
+    </Box>
+    <Box className="initiative-effect-line">
+     {[...EFFECT_DEFS.filter(e=>["toucher","critique","resistance"].includes(e.type)&&item.activeEffects.includes(e.type)),...VALUE_EFFECT_DEFS.filter(e=>e.type==="esquive"&&!!item.valueEffects.esquive)].map(e=><Box key={e.type} className="initiative-effect-cell"><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{e.type==="esquive"?item.valueEffects.esquive:(item.powerByEffect[e.type as EffectType]??0)}</Typography></Box>)}
+    </Box>
+   </Box>)}
+  </Box>
  </Stack>;
-}
 function App(){const [ready,setReady]=useState(false);useEffect(()=>{OBR.scene.isReady().then(setReady);return OBR.scene.onReadyChange(setReady);},[]);return ready?<Tracker/>:<Typography sx={{p:2}}>Open a scene to use the initiative tracker</Typography>;}
 OBR.onReady(()=>ReactDOM.createRoot(document.getElementById("root")!).render(<App/>));
