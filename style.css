@@ -228,7 +228,7 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-footer{display:flex;justify-content:flex-end;margin-top:8px}
 .stats-footer button{margin:0;padding:5px 13px}
 .stats-modal[hidden]{display:none!important}
-.stats-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:12px;background:#000b}
+.stats-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:56px 10px 12px;background:#000b}
 .stats-dialog{width:min(100%,390px);max-height:90vh;overflow:auto;box-sizing:border-box;padding:16px;background:#26222c;border:1px solid #625568;border-radius:12px;box-shadow:0 12px 40px #000b;color:#f2edf5}
 .stats-dialog h2{margin:0 0 14px;font-size:18px}
 .stats-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -353,15 +353,14 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-crit-drama .stats-icon:nth-of-type(2){transform:translateX(17px)}
 
 /* Compact four-section Edit Stats layout */
-.stats-dialog{width:min(100%,760px)}
-.stats-edit-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-items:start}
+.stats-dialog{width:min(100%,1100px)}
+.stats-edit-groups{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));width:max-content;min-width:100%;gap:9px;align-items:start;overflow-x:auto;padding-bottom:4px}
 .stats-edit-group{min-width:0;padding:9px;background:#302b36;border:1px solid #514858;border-radius:8px}
 .stats-edit-group h3{margin:0 0 9px;font-size:13px;text-align:center;color:#f2edf5}
 .stats-edit-group .stats-edit-field{margin:0 0 8px;min-width:0}
 .stats-edit-group .stats-edit-field>span{gap:4px;font-size:11px}
 .stats-edit-group .stats-edit-field img{width:20px;height:20px;flex:0 0 20px;cursor:pointer}
 .stats-edit-group input{padding:6px;font-size:13px;min-width:0}
-@media(max-width:620px){.stats-dialog{width:min(100%,520px)}.stats-edit-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:360px){.stats-edit-groups{grid-template-columns:1fr}}
+@media(max-width:620px){.stats-dialog{width:100%}}
 /* Keep the existing Effects toggle dimensions while placing it between Stats and effects */
 .effects-toggle{width:102px;height:34px;flex:0 0 102px}
