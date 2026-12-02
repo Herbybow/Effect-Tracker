@@ -143,7 +143,7 @@ async function saveStatsCheckbox(input){
 function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
  const key=input.dataset.statBar,range=input.dataset.range,rawValue=Number(input.value),value=range==="negative"?-rawValue:rawValue,max=Number(input.max);
- const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");if(barIcon){barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));}
+ const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");if(barIcon){const negative=value<=0;barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));barIcon.dataset.statHelp=key+(negative?"-negative":"");}
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
@@ -365,7 +365,7 @@ OBR.onReady(()=>{void(async()=>{try{
  ],onClick(context){OBR.scene.items.updateItems(context.items,sceneItems=>{const add=sceneItems.every(item=>item.metadata[INIT_NS]===undefined);sceneItems.forEach((item,index)=>{if(add)item.metadata={...item.metadata,[INIT_NS]:{count:String(index),active:false}};else{const metadata={...item.metadata};delete metadata[INIT_NS];item.metadata=metadata;}});});}});
  document.querySelectorAll(".drop[alt]").forEach(icon=>icon.addEventListener("click",event=>{event.stopPropagation();const type=icon.alt.toLowerCase();showEffectHelp(type,icon);}));
  $("stats-content").addEventListener("click",event=>{const icon=event.target.closest("img[data-stat-help]");if(icon){event.stopPropagation();showStatHelp(icon.dataset.statHelp,icon);}});
- document.addEventListener("click",event=>{const tip=$("effect-help");if(tip&&!tip.contains(event.target)&&!event.target.closest(".drop"))tip.classList.remove("visible");});
+ document.addEventListener("click",event=>{const tip=$("effect-help");if(tip&&!tip.contains(event.target)&&!event.target.closest(".drop")&&!event.target.closest("#stats-content img[data-stat-help]"))tip.classList.remove("visible");});
  document.querySelectorAll(".effect-column button[data-tier]").forEach(b=>b.addEventListener("click",()=>applyEffect(b.dataset.effect,Number(b.dataset.tier))));
  document.querySelectorAll(".value-effect-column button[data-value]").forEach(b=>b.addEventListener("click",()=>setValueEffect(b.dataset.effect,Number(b.dataset.value))));
 $("assign-character").addEventListener("click",async()=>{const candidate=characters.find(c=>c.id===selectedId);if(!candidate){notify("Select a character token on the map first.");return;}try{await setActive(candidate.id);notify(`${candidate.name||"Character"} is now assigned to your Effect Tracker.`);}catch(e){console.error(e);notify(`Could not assign character: ${errorText(e)}`);}});
