@@ -83,7 +83,7 @@ function statBarMarkup(key,max,value){
  const positivePct=max?positive/max*100:0,negativePct=max?Math.abs(negative)/max*100:0;
  return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
  '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+key+' bar">'+
- '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" style="background:linear-gradient(to right,#080808 0%,#080808 '+(100-negativePct)+'%,'+negativeFill+' '+(100-negativePct)+'%,'+negativeFill+' 100%)" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
+ '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" style="background:linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+negativePct+'%,#080808 '+negativePct+'%,#080808 100%)" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
  statIcon("Gel.svg",key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
@@ -122,7 +122,7 @@ function closeStatsEditor(){$("stats-modal").hidden=true;}
 async function saveEditedStats(){
  const item=active();if(!item)return;
  const form=$("stats-form"),data=new FormData(form),next={};
- for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance"])next[key]=Number(data.get(key));
+ for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"])next[key]=Number(data.get(key));
  next.life=statsOf(item).life;next.mental=statsOf(item).mental;
  next.lifeMax=Math.max(1,Math.min(999,next.lifeMax||10));next.mentalMax=Math.max(1,Math.min(999,next.mentalMax||10));
  next.life=Math.max(-next.lifeMax,Math.min(next.lifeMax,Number.isFinite(next.life)?next.life:next.lifeMax));
@@ -145,7 +145,7 @@ function handleStatsBarInput(event){
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
- const paint=(el,negativeMode=false)=>{if(!el)return;const min=Math.abs(Number(el.min)),max=Math.abs(Number(el.max)),denom=Math.max(min,max,1),pct=Math.max(0,Math.min(100,Math.abs(Number(el.value))/denom*100));el.style.background=negativeMode?'linear-gradient(to right,#080808 0%,#080808 '+(100-pct)+'%,'+negativeFill+' '+(100-pct)+'%,'+negativeFill+' 100%)':'linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';};
+ const paint=(el,negativeMode=false)=>{if(!el)return;const min=Math.abs(Number(el.min)),max=Math.abs(Number(el.max)),denom=Math.max(min,max,1),pct=Math.max(0,Math.min(100,Math.abs(Number(el.value))/denom*100));el.style.background=negativeMode?'linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)':'linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';};
  paint(positive);paint(negative,true);
  if(input.dataset.range==="positive"&&value===0&&negative){negative.hidden=false;negative.value="0";}
  if(input.dataset.range==="negative"&&positive)positive.value="0";
