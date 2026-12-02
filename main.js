@@ -102,10 +102,9 @@ function renderStats(item){
  '<div class="stats-row stats-mental">'+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
- '<div class="stats-row stat-score-row stats-aligned-score">'+
+ '<div class="stats-row stat-score-row stats-crit-drama">'+
+ '<span class="stat-base"></span>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score">'+(100-s.drame)+'</strong>'+
  '<span class="stat-base">'+s.critique+'</span>'+statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong></div>'+
- '<div class="stats-row stat-score-row">'+
- '<span class="stat-base"></span>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score">'+(100-s.drame)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
  ((s.armure!==0||s.lucidite!==0)?'<div class="stats-row stat-score-row stats-armor-lucidite">'+
