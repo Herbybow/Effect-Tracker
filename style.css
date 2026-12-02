@@ -332,3 +332,7 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 
 /* Put Critique base at the far left, before the Drame icon */
 .stats-crit-drama{grid-template-columns:28px 38px minmax(0,1fr) 38px minmax(0,1fr)!important}
+
+
+/* Drame current score uses a dark purple accent */
+.stats-crit-drama .drame-score{color:#8b5cc7}
