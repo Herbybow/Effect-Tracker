@@ -104,7 +104,7 @@ function renderStats(item){
  '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.critique+'</span>'+statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong></div>'+
- '<div class="stats-row stat-score-row stats-aligned-score">'+
+ '<div class="stats-row stat-score-row">'+
  '<span class="stat-base"></span>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score">'+(100-s.drame)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
