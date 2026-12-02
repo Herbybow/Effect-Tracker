@@ -382,3 +382,20 @@ body.stats-popover-mode #stats-modal[hidden]{display:none!important}
 body.stats-popover-mode .stats-dialog{width:100%!important;max-width:none!important;max-height:736px!important;box-sizing:border-box!important;overflow:auto!important}
 body.stats-popover-mode .stats-edit-groups{width:100%!important;min-width:0!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;overflow:visible!important}
 body.stats-popover-mode .stats-edit-group{min-width:0!important}
+
+/* Edit Stats: remove the redundant outer card; keep the four source panels. */
+body.stats-popover-mode .stats-dialog{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+body.stats-popover-mode .stats-dialog h2{margin:0 0 12px 8px}
+body.stats-popover-mode .stats-edit-layout{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
+body.stats-popover-mode .stats-edit-icon-rail{display:grid;grid-template-rows:repeat(8,44px);gap:8px;padding-top:36px}
+body.stats-popover-mode .stats-edit-help-icon{width:44px;height:44px;padding:2px;background:transparent;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+body.stats-popover-mode .stats-edit-help-icon img{width:40px;height:40px;object-fit:contain}
+body.stats-popover-mode .stats-edit-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0;width:100%;overflow:visible}
+body.stats-popover-mode .stats-edit-group{padding:9px;background:#302b36;border:1px solid #514858;border-radius:8px;min-width:0}
+body.stats-popover-mode .stats-edit-group h3{height:27px;margin:0 0 9px;text-align:center}
+body.stats-popover-mode .stats-edit-field{height:44px;margin:0 0 8px;display:flex;align-items:center;justify-content:center}
+body.stats-popover-mode .stats-edit-group input{width:50%;max-width:84px;min-width:0;height:32px;padding:5px 7px;background:#17141c!important;color:#f2edf5!important;border:1px solid #514858!important;border-radius:5px;font-size:13px;appearance:textfield;-moz-appearance:textfield}
+body.stats-popover-mode .stats-edit-group input::-webkit-inner-spin-button,
+body.stats-popover-mode .stats-edit-group input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+body.stats-popover-mode .stats-edit-group input:focus{outline:1px solid #9a7bc0}
+body.stats-popover-mode .stats-dialog-actions{margin-top:14px}
