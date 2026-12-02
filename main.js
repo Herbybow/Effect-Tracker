@@ -76,7 +76,7 @@ function statsOf(item){
  out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));
  return out;
 }
-function statIcon(file,alt){return '<img class="stats-icon" src="./effects/'+file+'" alt="'+alt+'">';}
+function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
 function statBarMarkup(key,max,value){
  const positive=Math.max(0,value),negative=Math.min(0,value);
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
@@ -174,11 +174,27 @@ const EFFECT_HELP={
  mark:{title:"Marqué",description:"Subit +1 dégât par Marque pour chaque dégât subit.",color:"#c45b91"},
  horror:{title:"Horreur",description:"Subit un mental par horreur au début de chaque tour.",color:"#503199"},
  shield:{title:"Protection",description:"Subit -1 dégât par Protection pour chaque dégât subit.",color:"#999999"},
- toucher:{title:"Toucher",description:"Bonus ou malus temporaire au Toucher. Les charges disparaissent à la fin du tour.",color:"#3399CC"},
- critique:{title:"Critique",description:"Bonus ou malus temporaire au Critique. Les charges disparaissent à la fin du tour.",color:"#CCCC99"},
- resistance:{title:"Résistance",description:"Bonus ou malus temporaire à la Résistance. Les charges disparaissent à la fin du tour.",color:"#CC6666"},
- esquive:{title:"Esquive",description:"Modifie temporairement la valeur d'Esquive.",color:"#669966"}
+ toucher:{title:"Toucher",description:"Bonus/Malus temporaire au score de Toucher pour 1 à 3 tours.",color:"#3399CC"},
+ critique:{title:"Critique",description:"Bonus/Malus temporaire au score de Critique pour 1 à 3 tours.",color:"#CCCC99"},
+ resistance:{title:"Résistances",description:"Bonus/Malus temporaire au score de Résistances pour 1 à 3 tours.",color:"#CC6666"},
+ esquive:{title:"Esquive",description:"Chaque Token d’Esquive octroie un score de 30%.",color:"#669966"}
 };
+const STAT_HELP={
+ life:{title:"Vie",color:"#e34b58",description:name=>"Santé physique de "+name+", à Zéro, inflige une deathdoor"},
+ "life-negative":{title:"Vie Négatif",color:"#79502f",description:name=>"Santé lamentable de "+name+", chaque dégât subit inflige une Deathdoor"},
+ mental:{title:"Mental",color:"#a66be8",description:name=>"Mental de "+name+", à Zéro, inflige une Affliction"},
+ "mental-negative":{title:"Mental Négatif",color:"#633b91",description:name=>"Mental désastreux de "+name+", risque de crise cardiaque"},
+ toucher:{title:"Toucher",color:"#3399CC",description:name=>"Score de Toucher de "+name+", Faire un Jet inférieur ou égal au Score de Toucher est Indispensable pour réussir son assaut"},
+ drame:{title:"Drame",color:"#8b5cc7",description:name=>"Score de Drame de "+name+", Faire un Jet supérieur ou égal au Score de Drame implique que l’action échoue de Façon Spectaculaire, en plus d’affecter le Mental du lanceur et des Alliés proches de 4 - 1 par case les séparant de l’action)"},
+ critique:{title:"Critique",color:"#CCCC99",description:name=>"Score de Critique de "+name+", Faire un Jet inférieur ou égal au Score de Critique inflige Dégâts max +2 et Effets +1, en plus de remonter le Mental du lanceur et des Alliés proches de 4 - 1 par case les séparant de l’action)"},
+ resistance:{title:"Résistances",color:"#CC6666",description:()=>"Faire un Jet inférieur ou égal au Score de Résistance permet de Résister à des Effets Spécifiques. (Il n’existe pas de résistance critique)"},
+ armure:{title:"Armure",color:"#999999",description:(name,s)=>"Réduit les dégâts Physiques subits de "+s.armure+". Ne protège pas des dégâts d’Effets"},
+ lucidite:{title:"Lucidité",color:"#a66be8",description:(name,s)=>"Réduit les dégâts Mentaux subits de "+s.lucidite+". Ne protège pas des dégâts d’Effets"},
+ espoir:{title:"Espoir",color:"#ffd484",description:name=>"Utiliser un Espoir permet de garantir un Critique sans lancer les dés. Si les dés ont déjà été lancés, il faudra que "+name+" négocie."},
+ deathdoor:{title:"Deathdoor",color:"#b05a67",description:(name,s)=>{const n=s.deathdoor.filter(Boolean).length;const stages=[["Premier Seuil. Jette 3 dés ⚅. si ⚀⚀⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"],["Second Seuil. Jette 3 dés ⚅. si ⚀⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"],["Troisième Seuil. Jette 3 dés ⚅. si ⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"],["Quatrième Seuil. Jette 4 dés ⚅. si ⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"],["Cinquième Seuil. Jette 5 dés ⚅. si ⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"],["Dernier Seuil : Portes de la Mort. Jette 6 dés ⚅. si ⚀, "," meurt. Sinon, il subit 1D4+2 Mental et les inflige aux Alliés proches"]];const stage=stages[Math.min(5,n)];return stage[0]+name+stage[1];}}
+};
+function showStatHelp(type,anchor){const data=STAT_HELP[type],item=active();if(!data||!item)return;const s=statsOf(item),name=item.name||"ce personnage",tip=$("effect-help");if(!tip)return;$("effect-help-title").textContent=data.title;$("effect-help-title").style.color=data.color;$("effect-help-description").textContent=data.description(name,s);tip.dataset.effect="stat-"+type;tip.classList.add("visible");const rect=anchor.getBoundingClientRect(),width=tip.offsetWidth||280;tip.style.left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+rect.width/2-width/2))+"px";tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-8,rect.bottom+8)+"px";}
+
 function showEffectHelp(type,anchor){
  const data=EFFECT_HELP[type],tip=$("effect-help");
  if(!data||!tip)return;
@@ -348,6 +364,7 @@ OBR.onReady(()=>{void(async()=>{try{
   {icon:"https://herbybow.github.io/Effect-Tracker/Effects.svg",label:"Remove from Initiative",filter:{every:[{key:"layer",value:"CHARACTER",coordinator:"||"},{key:"layer",value:"MOUNT"},{key:"type",value:"IMAGE"}],permissions:["UPDATE"]}}
  ],onClick(context){OBR.scene.items.updateItems(context.items,sceneItems=>{const add=sceneItems.every(item=>item.metadata[INIT_NS]===undefined);sceneItems.forEach((item,index)=>{if(add)item.metadata={...item.metadata,[INIT_NS]:{count:String(index),active:false}};else{const metadata={...item.metadata};delete metadata[INIT_NS];item.metadata=metadata;}});});}});
  document.querySelectorAll(".drop[alt]").forEach(icon=>icon.addEventListener("click",event=>{event.stopPropagation();const type=icon.alt.toLowerCase();showEffectHelp(type,icon);}));
+ $("stats-content").addEventListener("click",event=>{const icon=event.target.closest("img[data-stat-help]");if(icon){event.stopPropagation();showStatHelp(icon.dataset.statHelp,icon);}});
  document.addEventListener("click",event=>{const tip=$("effect-help");if(tip&&!tip.contains(event.target)&&!event.target.closest(".drop"))tip.classList.remove("visible");});
  document.querySelectorAll(".effect-column button[data-tier]").forEach(b=>b.addEventListener("click",()=>applyEffect(b.dataset.effect,Number(b.dataset.tier))));
  document.querySelectorAll(".value-effect-column button[data-value]").forEach(b=>b.addEventListener("click",()=>setValueEffect(b.dataset.effect,Number(b.dataset.value))));
