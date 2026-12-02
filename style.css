@@ -371,3 +371,14 @@ body.stats-popover-mode .stats-modal{position:fixed;inset:0;padding:12px;backgro
 body.stats-popover-mode .stats-dialog{width:100%;max-width:none;max-height:736px;overflow:auto}
 body.stats-popover-mode .stats-edit-groups{width:100%;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
 body.stats-popover-mode .stats-edit-group{min-width:0}
+
+/* In the standalone Edit Stats popover, render only the editor.
+   Never show the Current panel or any other Fiche de Perso content. */
+body.stats-popover-mode{position:relative!important;width:1100px!important;height:760px!important;min-width:1100px!important;min-height:760px!important;overflow:hidden!important;background:#1f1b24!important}
+body.stats-popover-mode .app{display:block!important;width:1100px!important;height:760px!important;min-width:1100px!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body.stats-popover-mode .app>*:not(#stats-modal){display:none!important}
+body.stats-popover-mode #stats-modal{display:flex!important;position:fixed!important;inset:0!important;width:1100px!important;height:760px!important;box-sizing:border-box!important;margin:0!important;padding:12px!important;background:transparent!important;align-items:flex-start!important;justify-content:flex-start!important;overflow:auto!important}
+body.stats-popover-mode #stats-modal[hidden]{display:none!important}
+body.stats-popover-mode .stats-dialog{width:100%!important;max-width:none!important;max-height:736px!important;box-sizing:border-box!important;overflow:auto!important}
+body.stats-popover-mode .stats-edit-groups{width:100%!important;min-width:0!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;overflow:visible!important}
+body.stats-popover-mode .stats-edit-group{min-width:0!important}

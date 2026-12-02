@@ -120,7 +120,7 @@ const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-
 async function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  if(!STATS_POPOVER_MODE){
-  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:1100,height:760,anchorReference:"POSITION",anchorPosition:{left:340,top:8},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:1100,height:760,anchorReference:"POSITION",anchorPosition:{left:340,top:108},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
   catch(error){console.error(error);notify("Could not open Edit Stats: "+errorText(error));}
   return;
  }
@@ -360,7 +360,7 @@ async function applyModifier(type,charges){
 async function hitEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["stunt","gel","esquive"]){const value=Math.max(0,Number(d.effects[type])||0);if(value>0){d.effects[type]=Math.max(0,value-1);changed=true;}}for(const type of ["mark","shield"]){const raw=d.effects[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}});if(!changed){notify("No Stunt, Gel, Mark or Shield to reduce.");return;}notify("Hit applied: Stunt/Gel power and Mark/Shield charges reduced by 1.");await refresh();}catch(e){console.error(e);notify(`Could not apply Hit: ${errorText(e)}`);}}
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=Array.isArray(v)?v:(v&&typeof v==="object"?[v]:[]);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
- if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");await OBR.action.setHeight(760);await OBR.action.setWidth(1100);}
+ if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
  else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
