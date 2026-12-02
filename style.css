@@ -314,3 +314,8 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-score-right-icon{grid-template-columns:28px minmax(0,1fr) 38px!important}
 .stats-score-right-icon .stat-score{text-align:right}
 .stats-score-right-icon .stats-icon{grid-column:3;grid-row:1;justify-self:center}
+
+/* Keep each icon before its score, but right-align it close to the score */
+.stats-score-right-icon{grid-template-columns:28px 38px minmax(0,1fr)!important}
+.stats-score-right-icon .stats-icon{grid-column:2;grid-row:1;justify-self:end}
+.stats-score-right-icon .stat-score{grid-column:3;text-align:right}
