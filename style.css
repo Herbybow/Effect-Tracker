@@ -292,3 +292,12 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stat-range::-moz-range-thumb{width:1px;height:14px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .stat-range.life{--bar-fill:#e34b58}
 .stat-range.mental{--bar-fill:#a66be8}
+
+/* Align stat icons immediately beside their current values */
+.stats-row:has(.stat-bar-block){grid-template-columns:25px minmax(0,1fr) 38px 42px!important;gap:7px}
+.stats-row:has(.stat-bar-block) .stats-icon{width:34px;height:34px;justify-self:center}
+.stat-score-row{grid-template-columns:28px 38px minmax(0,1fr)!important;gap:7px}
+.stat-score-row .stats-icon{width:34px;height:34px;justify-self:center}
+.stats-crit-drama{grid-template-columns:28px 38px minmax(0,1fr) 38px minmax(0,1fr)!important}
+.stats-crit-drama .drame-score{grid-column:5}
+.stat-extra-score .stat-base{min-width:28px}

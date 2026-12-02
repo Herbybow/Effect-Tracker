@@ -66,11 +66,11 @@ function render(){
 }
 
 
-const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critique:0,drame:0,resistance:0,espoir:[false,false,false,false,false,false],deathdoor:[false,false,false,false,false,false]};
+const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critique:0,drame:0,resistance:0,armure:0,lucidite:0,espoir:[false,false,false,false,false,false],deathdoor:[false,false,false,false,false,false]};
 function statsOf(item){
  const raw=item?.metadata?.[NS]?.stats||{},out={...DEFAULT_STATS,...raw};
  for(const key of ["lifeMax","mentalMax"])out[key]=Math.max(1,Math.min(999,Number(out[key])||10));
- for(const key of ["life","mental","toucher","critique","drame","resistance"])out[key]=Number.isFinite(Number(out[key]))?Number(out[key]):DEFAULT_STATS[key];
+ for(const key of ["life","mental","toucher","critique","drame","resistance","armure","lucidite"])out[key]=Number.isFinite(Number(out[key]))?Number(out[key]):DEFAULT_STATS[key];
  for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
  out.life=Math.max(-out.lifeMax,Math.min(out.lifeMax,out.life));
  out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));
@@ -82,9 +82,9 @@ function statBarMarkup(key,max,value){
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
  const positivePct=max?positive/max*100:0,negativePct=max?Math.abs(negative)/max*100:0;
  return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
- '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" style="--bar-fill:'+fill+';background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+key+' bar">'+
- '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" style="--bar-fill:'+negativeFill+';background:linear-gradient(to right,#080808 0%,#080808 '+(100-negativePct)+'%,'+negativeFill+' '+(100-negativePct)+'%,'+negativeFill+' 100%)" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
- '<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
+ '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+key+' bar">'+
+ '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" style="background:linear-gradient(to right,#080808 0%,#080808 '+(100-negativePct)+'%,'+negativeFill+' '+(100-negativePct)+'%,'+negativeFill+' 100%)" type="range" min="'+(-max)+'" max="0" step="1" value="'+negative+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
+ statIcon("Gel.svg",key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
  return effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
@@ -98,11 +98,16 @@ function renderStats(item){
  const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance");
  const checks=key=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span></span></label>').join('')+'</div>';
  content.innerHTML=
- '<div class="stats-row stats-life">'+statIcon("Gel.svg","Vie")+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
- '<div class="stats-row stats-mental">'+statIcon("Gel.svg","Mental")+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
- '<div class="stats-row stat-score-row">'+statIcon("Toucher.svg","Toucher")+'<span class="stat-base">'+s.toucher+'</span><strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
- '<div class="stats-row stat-score-row stats-crit-drama">'+statIcon("Critique.svg","Critique")+'<span class="stat-base">'+s.critique+'</span><strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong></div>'+
- '<div class="stats-row stat-score-row">'+statIcon("Résistance.svg","Résistances")+'<span class="stat-base">'+s.resistance+'</span><strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
+ '<div class="stats-row stats-life">'+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
+ '<div class="stats-row stats-mental">'+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
+ '<div class="stats-row stat-score-row">'+
+ '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
+ '<div class="stats-row stat-score-row stats-crit-drama">'+
+ '<span class="stat-base">'+s.critique+'</span>'+statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong></div>'+
+ '<div class="stats-row stat-score-row">'+
+ '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
+ (s.armure!==0?'<div class="stats-row stat-score-row stat-extra-score"><span class="stat-base"></span>'+statIcon("Shield.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong></div>':'')+
+ (s.lucidite!==0?'<div class="stats-row stat-score-row stat-extra-score"><span class="stat-base"></span>'+statIcon("Shield.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong></div>':'')+
  '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Espoir")+checks("espoir")+'</div>'+
  '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Deathdoor")+checks("deathdoor")+'</div>';
 }
@@ -110,7 +115,7 @@ function renderStats(item){
 function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  const s=statsOf(item),form=$("stats-form");
- for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance"])form.elements.namedItem(key).value=String(s[key]);
+ for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"])form.elements.namedItem(key).value=String(s[key]);
  $("stats-modal").hidden=false;
 }
 function closeStatsEditor(){$("stats-modal").hidden=true;}
@@ -122,7 +127,7 @@ async function saveEditedStats(){
  next.lifeMax=Math.max(1,Math.min(999,next.lifeMax||10));next.mentalMax=Math.max(1,Math.min(999,next.mentalMax||10));
  next.life=Math.max(-next.lifeMax,Math.min(next.lifeMax,Number.isFinite(next.life)?next.life:next.lifeMax));
  next.mental=Math.max(-next.mentalMax,Math.min(next.mentalMax,Number.isFinite(next.mental)?next.mental:next.mentalMax));
- for(const key of ["toucher","critique","drame","resistance"])if(!Number.isFinite(next[key]))next[key]=0;
+ for(const key of ["toucher","critique","drame","resistance","armure","lucidite"])if(!Number.isFinite(next[key]))next[key]=0;
  for(const key of ["espoir","deathdoor"])next[key]=statsOf(item)[key];
  try{await update(item.id,d=>{d.stats=next;});closeStatsEditor();await refresh();}catch(e){console.error(e);notify("Could not save Stats: "+errorText(e));}
 }
@@ -140,11 +145,11 @@ function handleStatsBarInput(event){
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
- const paint=(el,negativeMode=false)=>{if(!el)return;const pct=Math.max(0,Math.min(100,Math.abs(Number(el.value))/Number(el.max||el.min||1)*100));el.style.background=negativeMode?'linear-gradient(to right,#080808 0%,#080808 '+(100-pct)+'%,'+negativeFill+' '+(100-pct)+'%,'+negativeFill+' 100%)':'linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';};
+ const paint=(el,negativeMode=false)=>{if(!el)return;const min=Math.abs(Number(el.min)),max=Math.abs(Number(el.max)),denom=Math.max(min,max,1),pct=Math.max(0,Math.min(100,Math.abs(Number(el.value))/denom*100));el.style.background=negativeMode?'linear-gradient(to right,#080808 0%,#080808 '+(100-pct)+'%,'+negativeFill+' '+(100-pct)+'%,'+negativeFill+' 100%)':'linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';};
  paint(positive);paint(negative,true);
  if(input.dataset.range==="positive"&&value===0&&negative){negative.hidden=false;negative.value="0";}
  if(input.dataset.range==="negative"&&positive)positive.value="0";
- if(input.dataset.range==="negative"&&value<0&&valueLabel)valueLabel.textContent=value+" / "+max;
+ 
 }
 async function saveCurrentStat(input){
  const item=active();if(!item)return;
