@@ -84,7 +84,7 @@ function statBarMarkup(key,max,value){
  return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
  '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" aria-label="'+key+' bar">'+
  '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" style="background:linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+negativePct+'%,#080808 '+negativePct+'%,#080808 100%)" type="range" min="0" max="'+max+'" step="1" value="'+Math.abs(negative)+'" aria-label="'+key+' negative bar" '+(value<=0?'':'hidden')+'></div>'+
- statIcon("Gel.svg",key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
+ statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
  return effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
@@ -96,22 +96,22 @@ function renderStats(item){
  panel.hidden=!item||item.id!==activeId;
  if(panel.hidden)return;
  const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance");
- const checks=key=>'<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span></span></label>').join('')+'</div>';
+ const checks=key=>{const checkedFile=key==="espoir"?"Hope check.svg":"Deathdoor Check.svg",uncheckedFile=key==="espoir"?"Hope uncheck.svg":"Deathdoor Uncheck.svg";return '<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span><img src="./effects/'+(s[key][i]?checkedFile:uncheckedFile)+'" alt=""></span></label>').join('')+'</div>';};
  content.innerHTML=
  '<div class="stats-row stats-life">'+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
  '<div class="stats-row stats-mental">'+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-crit-drama">'+
- '<span class="stat-base">'+s.critique+'</span>'+statIcon("Gel.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong>'+
+ '<span class="stat-base">'+s.critique+'</span>'+statIcon("Drame.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong>'+
  statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
  '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
  ((s.armure!==0||s.lucidite!==0)?'<div class="stats-row stat-score-row stats-armor-lucidite">'+
- (s.armure!==0?'<span class="stat-base"></span>'+statIcon("Shield.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+
- (s.lucidite!==0?'<span class="stat-base"></span>'+statIcon("Shield.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+'</div>':'')+
- '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Espoir")+checks("espoir")+'</div>'+
- '<div class="stats-row stats-check-row">'+statIcon("Gel.svg","Deathdoor")+checks("deathdoor")+'</div>';
+ (s.armure!==0?'<span class="stat-base"></span>'+statIcon("Armure.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+
+ (s.lucidite!==0?'<span class="stat-base"></span>'+statIcon("Lucidité.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+'</div>':'')+
+ '<div class="stats-row stats-check-row">'+statIcon("Hope.svg","Espoir")+checks("espoir")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Deathdoor.svg","Deathdoor")+checks("deathdoor")+'</div>';
 }
 
 function openStatsEditor(){
@@ -143,7 +143,7 @@ async function saveStatsCheckbox(input){
 function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
  const key=input.dataset.statBar,range=input.dataset.range,rawValue=Number(input.value),value=range==="negative"?-rawValue:rawValue,max=Number(input.max);
- const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);
+ const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");if(barIcon){barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));}
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";

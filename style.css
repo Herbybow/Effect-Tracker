@@ -336,3 +336,11 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 
 /* Drame current score uses a dark purple accent */
 .stats-crit-drama .drame-score{color:#8b5cc7}
+
+
+/* Custom Hope and Deathdoor state artwork */
+.stat-check{height:28px;border:0;background:transparent;border-radius:0}
+.stat-check:has(input:checked){background:transparent;border-color:transparent}
+.stat-check span{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.stat-check span img{display:block;width:100%;height:100%;object-fit:contain}
+.stat-check span:before,.stat-check input:checked+span:before{content:none}
