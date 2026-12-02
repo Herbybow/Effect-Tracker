@@ -309,3 +309,8 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-crit-drama .drame-score{grid-column:auto}
 .stats-armor-lucidite{grid-template-columns:28px 38px minmax(0,1fr) 28px 38px minmax(0,1fr)!important}
 .stats-armor-lucidite .stat-score{text-align:right}
+
+/* Toucher and Résistances: base, current score, then icon on the right */
+.stats-score-right-icon{grid-template-columns:28px minmax(0,1fr) 38px!important}
+.stats-score-right-icon .stat-score{text-align:right}
+.stats-score-right-icon .stats-icon{grid-column:3;grid-row:1;justify-self:center}
