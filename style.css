@@ -319,3 +319,12 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stats-score-right-icon{grid-template-columns:28px 38px minmax(0,1fr)!important}
 .stats-score-right-icon .stats-icon{grid-column:2;grid-row:1;justify-self:end}
 .stats-score-right-icon .stat-score{grid-column:3;text-align:right}
+
+
+/* Shared right-hand icon and current-score columns for all core stats */
+.stats-row:has(.stat-bar-block){grid-template-columns:25px minmax(0,1fr) 38px 42px!important;gap:7px}
+.stats-row:has(.stat-bar-block) .stats-icon{grid-column:3;grid-row:1;justify-self:center}
+.stats-aligned-score{grid-template-columns:25px minmax(0,1fr) 38px 42px!important;gap:7px}
+.stats-aligned-score .stat-base{grid-column:1;grid-row:1}
+.stats-aligned-score .stats-icon{grid-column:3;grid-row:1;justify-self:center;width:34px;height:34px}
+.stats-aligned-score .stat-score{grid-column:4;grid-row:1;text-align:right}
