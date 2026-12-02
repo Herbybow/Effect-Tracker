@@ -364,3 +364,10 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 @media(max-width:620px){.stats-dialog{width:100%}}
 /* Keep the existing Effects toggle dimensions while placing it between Stats and effects */
 .effects-toggle{width:102px;height:34px;flex:0 0 102px}
+
+/* Edit Stats opens as a sibling Owlbear popover beside the character panel. */
+body.stats-popover-mode{width:1100px!important;height:760px!important;overflow:hidden!important;background:#1f1b24!important}
+body.stats-popover-mode .stats-modal{position:fixed;inset:0;padding:12px;background:transparent;align-items:flex-start;justify-content:flex-start;overflow:auto}
+body.stats-popover-mode .stats-dialog{width:100%;max-width:none;max-height:736px;overflow:auto}
+body.stats-popover-mode .stats-edit-groups{width:100%;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+body.stats-popover-mode .stats-edit-group{min-width:0}
