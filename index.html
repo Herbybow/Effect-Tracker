@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Effect Tracker</title>
+  <title>Fiche de Perso</title>
   <link rel="stylesheet" href="./style.css?rev=20261202-integrated-initiative" />
 </head>
 <body>
   <main class="app">
     <header>
-      <div class="brand"><img src="./Effects.svg" alt=""/><div><h1>Effect Tracker</h1></div></div>
+      <div class="brand"><img src="./Effects.svg" alt=""/><div><h1>Fiche de Perso</h1></div></div>
       <button id="open-initiative" class="initiative-open" type="button" title="Open Initiative tracker">Initiative</button>
     </header>
 
     <div class="character-assignment">
       <h2 id="character-name">Select Character</h2>
 
-      <section id="stats-panel" class="stats-panel" hidden>
+
+      <div class="character-actions"><button id="assign-character" class="assign-button" type="button" hidden>Assign</button><div class="character-secondary-actions"><button id="toggle-effects" class="effects-toggle" type="button" aria-label="Expand effects" aria-expanded="false" title="Expand effects"><img src="./Effects.svg" alt=""/></button><button id="add-to-initiative" class="assign-button initiative-button" type="button" aria-label="Add to Initiative" title="Add to Initiative" hidden>+</button></div>
+            <section id="stats-panel" class="stats-panel" hidden>
         <div class="stats-heading"><h3>Stats</h3></div>
         <div id="stats-content" class="stats-content"></div>
         <div class="stats-footer"><button id="edit-stats" class="secondary" type="button">Edit</button></div>
-      </section>
-      <div class="character-actions"><button id="assign-character" class="assign-button" type="button" hidden>Assign</button><div class="character-secondary-actions"><button id="toggle-effects" class="effects-toggle" type="button" aria-label="Expand effects" aria-expanded="false" title="Expand effects"><img src="./Effects.svg" alt=""/></button><button id="add-to-initiative" class="assign-button initiative-button" type="button" aria-label="Add to Initiative" title="Add to Initiative" hidden>+</button></div></div>
+      </section></div>
     </div>
 
     <div id="effect-controls" hidden>

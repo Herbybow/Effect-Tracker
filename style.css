@@ -344,3 +344,10 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 .stat-check span{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
 .stat-check span img{display:block;width:100%;height:100%;object-fit:contain}
 .stat-check span:before,.stat-check input:checked+span:before{content:none}
+
+
+/* Header controls (including Add to Initiative) sit above the Stats panel. */
+.character-assignment>.character-actions{order:2}
+.character-assignment>.stats-panel{order:3;margin-top:0}
+/* Nudge the Critique icon right by roughly half its width. */
+.stats-crit-drama .stats-icon:nth-of-type(2){transform:translateX(17px)}
