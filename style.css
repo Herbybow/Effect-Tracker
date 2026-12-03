@@ -522,3 +522,39 @@ body.stats-popover-mode #cancel-stats{
 }
 body.stats-popover-mode .stats-dialog{padding-bottom:0!important;margin-bottom:0!important}
 body.stats-popover-mode #stats-modal{padding-bottom:0!important}
+
+/* Edit Stats only: content-sized window, positioned 10px lower, denser footprint. */
+body.stats-popover-mode{
+ width:790px!important;height:470px!important;min-width:0!important;min-height:0!important;
+ overflow:hidden!important;
+}
+body.stats-popover-mode #stats-modal{
+ inset:10px auto auto 0!important;width:max-content!important;height:max-content!important;
+ min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;
+ overflow:visible!important;align-items:flex-start!important;justify-content:flex-start!important;
+}
+body.stats-popover-mode .stats-dialog{
+ width:max-content!important;max-width:none!important;height:max-content!important;
+ max-height:none!important;overflow:visible!important;padding:10px!important;
+ margin:0!important;box-sizing:border-box!important;
+}
+body.stats-popover-mode .stats-edit-groups{
+ grid-template-columns:repeat(4,165px)!important;width:max-content!important;
+ max-width:none!important;gap:7px!important;
+}
+body.stats-popover-mode .stats-edit-group{width:165px!important;min-width:165px!important}
+body.stats-popover-mode .stats-edit-group input,
+body.stats-popover-mode .stats-edit-group:nth-child(3) input,
+body.stats-popover-mode .stats-edit-group:nth-child(4) input{
+ width:75%!important;max-width:144px!important;
+}
+body.stats-popover-mode .stats-edit-group h3{font-size:14px!important}
+body.stats-popover-mode .stats-dialog-actions{
+ margin:8px 0 0!important;padding:0!important;justify-content:flex-start!important;
+}
+body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
+ height:43px!important;min-height:43px!important;
+}
+body.stats-popover-mode #cancel-stats{
+ height:22px!important;min-height:22px!important;padding-top:2px!important;padding-bottom:2px!important;
+}

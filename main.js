@@ -120,12 +120,12 @@ const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-
 async function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  if(!STATS_POPOVER_MODE){
-  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:1100,height:760,anchorReference:"POSITION",anchorPosition:{left:340,top:158},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:790,height:470,anchorReference:"POSITION",anchorPosition:{left:340,top:158},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
   catch(error){console.error(error);notify("Could not open Edit Stats: "+errorText(error));}
   return;
  }
  const s=statsOf(item),form=$("stats-form");
- for(const group of ["base","equipment","conditions","food"])for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"])form.elements.namedItem(group+"_"+key).value=String(s.statSources[group][key]||0);
+ for(const group of ["base","equipment","conditions","food"])for(const key of ["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"])form.elements.namedItem(group+"_"+key).value=s.statSources[group][key]===0?"":String(s.statSources[group][key]);
  $("stats-modal").hidden=false;
 }
 async function closeStatsEditor(){
@@ -386,7 +386,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
  $("edit-stats").addEventListener("click",openStatsEditor);
  $("cancel-stats").addEventListener("click",closeStatsEditor);
- $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))closeStatsEditor();});
+ $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))event.stopPropagation();});
  $("stats-form").addEventListener("submit",event=>{event.preventDefault();void saveEditedStats();});
  $("stats-content").addEventListener("input",handleStatsBarInput);
  $("stats-content").addEventListener("change",event=>{if(event.target.matches("input[data-stat-check]"))void saveStatsCheckbox(event.target);});
