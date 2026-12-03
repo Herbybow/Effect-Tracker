@@ -304,7 +304,7 @@ html::-webkit-scrollbar-thumb{background:rgba(160,145,170,.55);border-radius:8px
 
 /* Keep negative range direction consistent with the positive bars:
    zero is at the left and maximum depletion is at the right. */
-.stat-range.negative{direction:ltr}
+.stat-range.negative{direction:rtl}
 .stats-crit-drama{grid-template-columns:28px 38px minmax(0,1fr) 28px 38px minmax(0,1fr)!important}
 .stats-crit-drama .drame-score{grid-column:auto}
 .stats-armor-lucidite{grid-template-columns:28px 38px minmax(0,1fr) 28px 38px minmax(0,1fr)!important}
