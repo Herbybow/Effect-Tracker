@@ -497,3 +497,28 @@ body.stats-popover-mode #cancel-stats{
 body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
   background:#68666d!important;border-color:#85828a!important;color:#fff!important;
 }
+
+/* Final compact Edit Stats dimensions and action placement. */
+body.stats-popover-mode .stats-edit-groups{
+  grid-template-columns:repeat(4,110px)!important;
+  width:max-content!important;
+  max-width:100%!important;
+  gap:6px!important;
+}
+body.stats-popover-mode .stats-edit-group{width:110px!important;min-width:110px!important;box-sizing:border-box!important}
+body.stats-popover-mode .stats-edit-group:nth-child(3) input,
+body.stats-popover-mode .stats-edit-group:nth-child(4) input{
+  width:50%!important;max-width:96px!important;
+}
+body.stats-popover-mode .stats-dialog-actions{
+  justify-content:flex-start!important;align-items:center!important;
+  gap:7px!important;margin:8px 0 0!important;padding:0!important;
+}
+body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
+  order:0!important;flex:0 0 160px!important;width:160px!important;min-width:160px!important;
+}
+body.stats-popover-mode #cancel-stats{
+  order:1!important;flex:0 0 80px!important;width:80px!important;min-width:80px!important;
+}
+body.stats-popover-mode .stats-dialog{padding-bottom:0!important;margin-bottom:0!important}
+body.stats-popover-mode #stats-modal{padding-bottom:0!important}
