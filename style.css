@@ -122,6 +122,15 @@
 .modifier-column[data-effect="toucher"] button{border-color:#3399CC;color:#3399CC}
 .modifier-column[data-effect="critique"] button{border-color:#CCCC99;color:#CCCC99}
 .modifier-column[data-effect="resistance"] button{border-color:#CC6666;color:#CC6666}
+
+/* Modifier value fields use the same colour treatment as Edit Stats. */
+.modifier-column input{font-size:14px;font-weight:700}
+.modifier-column[data-effect="toucher"] input{color:#76c9e8;background:#14212a;border-color:#397e9c}
+.modifier-column[data-effect="critique"] input{color:#c6df91;background:#1d2618;border-color:#718d4a}
+.modifier-column[data-effect="resistance"] input{color:#e58d73;background:#2b1c19;border-color:#9d5948}
+.modifier-column[data-effect="toucher"] input:focus{outline:1px solid #397e9c}
+.modifier-column[data-effect="critique"] input:focus{outline:1px solid #718d4a}
+.modifier-column[data-effect="resistance"] input:focus{outline:1px solid #9d5948}
 .modifier-esquive{margin:0;width:100%;gap:0}
 .modifier-esquive .value-buttons{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:30px;grid-auto-flow:row;height:30px;column-gap:0;gap:0}
 .modifier-esquive .value-buttons button{height:30px;min-height:30px;padding:2px 0;font-size:12px}
