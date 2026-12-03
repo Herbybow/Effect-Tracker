@@ -424,3 +424,61 @@ body.stats-popover-mode .stats-edit-group input::-webkit-inner-spin-button,body.
 body.stats-popover-mode .stats-edit-group input:focus{outline:1px solid #9a7bc0!important}
 body.stats-popover-mode .stats-dialog-actions{display:flex!important;margin-top:14px!important}
 body.stats-popover-mode #effect-help{z-index:2100!important}
+
+/* Compact Edit Stats: remove the redundant form shell and tighten the aligned rows. */
+body.stats-popover-mode .stats-dialog{
+  width:100%!important;max-width:none!important;max-height:736px!important;
+  box-sizing:border-box!important;overflow:visible!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:0!important;
+}
+body.stats-popover-mode .stats-dialog>h2{margin:0 0 8px 4px!important;font-size:18px!important}
+body.stats-popover-mode .stats-edit-layout{
+  grid-template-columns:52px minmax(0,1fr)!important;gap:8px!important;
+}
+body.stats-popover-mode .stats-edit-icon-rail{
+  grid-template-rows:repeat(8,40px)!important;gap:0!important;padding-top:34px!important;
+}
+body.stats-popover-mode .stats-edit-help-icon{
+  width:40px!important;height:40px!important;padding:1px!important;
+}
+body.stats-popover-mode .stats-edit-help-icon img{width:38px!important;height:38px!important}
+body.stats-popover-mode .stats-edit-groups{gap:7px!important}
+body.stats-popover-mode .stats-edit-group{padding:7px!important}
+body.stats-popover-mode .stats-edit-group h3{
+  height:27px!important;margin:0 0 7px!important;font-size:13px!important;
+  white-space:normal!important;line-height:1.15!important;
+}
+body.stats-popover-mode .stats-edit-field{
+  height:40px!important;margin:0!important;justify-content:center!important;
+}
+body.stats-popover-mode .stats-edit-group input{
+  width:50%!important;max-width:96px!important;height:36px!important;
+  box-sizing:border-box!important;padding:4px 8px!important;
+  font-size:16px!important;font-weight:600!important;text-align:center!important;
+  border-width:1px!important;border-radius:6px!important;
+}
+body.stats-popover-mode .stats-edit-group:nth-child(3) input,
+body.stats-popover-mode .stats-edit-group:nth-child(4) input{
+  width:25%!important;max-width:48px!important;
+}
+/* Input accents follow the icon order: Vie, Mental, Toucher, Critique,
+   Drame, Résistances, Armure, Lucidité. */
+body.stats-popover-mode .stats-edit-group input[data-stat-key="lifeMax"]{color:#f07882!important;border-color:#a83d4b!important;background:#241419!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="mentalMax"]{color:#e4d76b!important;border-color:#9c8c39!important;background:#211f16!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="toucher"]{color:#76c9e8!important;border-color:#397e9c!important;background:#14212a!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="critique"]{color:#c6df91!important;border-color:#718d4a!important;background:#1d2618!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="drame"]{color:#bd8bea!important;border-color:#77519c!important;background:#241a30!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="resistance"]{color:#e58d73!important;border-color:#9d5948!important;background:#2b1c19!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="armure"]{color:#c3c4d0!important;border-color:#777987!important;background:#20212a!important}
+body.stats-popover-mode .stats-edit-group input[data-stat-key="lucidite"]{color:#e5d78d!important;border-color:#9c8d4c!important;background:#262315!important}
+body.stats-popover-mode .stats-dialog-actions{
+  display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:10px!important;
+}
+body.stats-popover-mode #cancel-stats{
+  flex:0 0 80px!important;width:80px!important;min-width:80px!important;
+  background:#9f303b!important;border-color:#c64b57!important;color:#fff!important;
+}
+body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
+  flex:0 0 160px!important;width:160px!important;min-width:160px!important;
+}
