@@ -169,7 +169,7 @@ function handleStatsBarInput(event){
 }
 async function saveCurrentStat(input){
  const item=active();if(!item)return;
- const key=input.dataset.statBar,value=Number(input.value);
+ const key=input.dataset.statBar,rawValue=Number(input.value),value=input.dataset.range==="negative"?rawValue-Number(input.max):rawValue;
  const next=statsOf(item);next[key]=value;
  try{await update(item.id,d=>{d.stats=next;});await refresh();}catch(e){console.error(e);notify("Could not update "+key+": "+errorText(e));}
 }
