@@ -90,7 +90,9 @@ function statBarMarkup(key,max,value){
  '</div>'+statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
- return effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
+ const effectModifier=effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
+ const values=valueEffectsOf(item).reduce((total,effect)=>total+(type==="toucher"?(effect.type==="blind"?-10*effect.value:effect.type==="gel"?-5*effect.value:0):type==="critique"&&effect.type==="gel"?-5*effect.value:0),0);
+ return effectModifier+values;
 }
 function formatAdjusted(base,modifier){return base+modifier;}
 function renderStats(item){
