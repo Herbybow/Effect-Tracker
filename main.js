@@ -70,8 +70,9 @@ const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critiqu
 function statsOf(item){
  const raw=item?.metadata?.[NS]?.stats||{},out={...DEFAULT_STATS,...raw};
  const groups=["base","equipment","conditions","food"],keys=["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"];
- out.statSources=raw.statSources&&typeof raw.statSources==="object"?raw.statSources:{base:Object.fromEntries(keys.map(k=>[k,Number(raw[k])||0])),equipment:{},conditions:{},food:{}};
- for(const group of groups){out.statSources[group]=out.statSources[group]||{};for(const key of keys){const fallback=group==="base"?(Number(raw[key])||0):0;out.statSources[group][key]=Number.isFinite(Number(out.statSources[group][key]))?Number(out.statSources[group][key]):fallback;}}
+ const baseDefaults={lifeMax:20,mentalMax:20,toucher:70,critique:10,drame:2,resistance:0,armure:0,lucidite:0};
+ out.statSources=raw.statSources&&typeof raw.statSources==="object"?raw.statSources:{base:Object.fromEntries(keys.map(k=>[k,raw[k]!==undefined&&Number.isFinite(Number(raw[k]))?Number(raw[k]):baseDefaults[k]])),equipment:{},conditions:{},food:{}};
+ for(const group of groups){out.statSources[group]=out.statSources[group]||{};for(const key of keys){const fallback=group==="base"?(raw[key]!==undefined&&Number.isFinite(Number(raw[key]))?Number(raw[key]):baseDefaults[key]):0;out.statSources[group][key]=Number.isFinite(Number(out.statSources[group][key]))?Number(out.statSources[group][key]):fallback;}}
  for(const key of keys){const total=groups.reduce((sum,g)=>sum+Number(out.statSources[g][key]||0),0);out[key]=key==="lifeMax"||key==="mentalMax"?Math.max(1,Math.min(999,total||10)):total;}
  for(const key of ["life","mental"])out[key]=Number.isFinite(Number(raw[key]))?Number(raw[key]):out[key==="life"?"lifeMax":"mentalMax"];
  for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
