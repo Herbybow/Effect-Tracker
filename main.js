@@ -389,7 +389,10 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("stats-content").addEventListener("pointerdown",event=>{
   const input=event.target.closest("input[data-stat-bar]");if(!input||event.button!==0)return;
   event.preventDefault();
-  statBarDrag={input,pointerId:event.pointerId,startX:event.clientX,startValue:Number(input.value),max:Number(input.max),width:Math.max(1,input.getBoundingClientRect().width)};
+  const rect=input.getBoundingClientRect(),max=Number(input.max),ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)));
+  const startValue=Math.round(-max+ratio*2*max);
+  statBarDrag={input,pointerId:event.pointerId,startX:event.clientX,startValue,max,width:Math.max(1,rect.width)};
+  if(Number(input.value)!==startValue){input.value=String(startValue);input.dispatchEvent(new Event("input",{bubbles:true}));}
   input.setPointerCapture?.(event.pointerId);
  });
  $("stats-content").addEventListener("pointermove",event=>{
