@@ -80,9 +80,20 @@ function Tracker(){
     }
     for(const die of turnDice){const current=Math.max(0,Number(effects[die.type])||0);const remaining=Math.max(0,current-die.roll);if(remaining>0)effects[die.type]=remaining;else delete effects[die.type];}
     for(const valueType of ["gel","esquive"]){const power=Math.max(0,Number(effects[valueType])||0);if(power>0){const remaining=Math.max(0,power-1);if(remaining>0)effects[valueType]=remaining;else delete effects[valueType];}}
-    if(data?.effects)item.metadata[EFFECTS_NS]={...data,effects};
     const turnEffects={...damageByEffect,...healingByEffect};
-    if(Object.keys(turnEffects).length){initiative.turnDamageByEffect=turnEffects;initiative.turnDamage=["bleed","poison","fire"].reduce((sum,type)=>sum-(damageByEffect[type as EffectType]||0),0)+(healingByEffect.regen||0);}else{delete initiative.turnDamageByEffect;delete initiative.turnDamage;}
+    const lifeChange=["bleed","poison","fire"].reduce((sum,type)=>sum-(damageByEffect[type as EffectType]||0),0)+(healingByEffect.regen||0);
+    if(lifeChange!==0){
+     const stats={...(data?.stats||{})};
+     const sourceLifeMax=["base","equipment","conditions","food"].reduce((sum,group)=>sum+Math.max(0,Number(stats.statSources?.[group]?.lifeMax)||0),0);
+     const configuredLifeMax=Number(stats.lifeMax);
+     const lifeMax=Number.isFinite(configuredLifeMax)&&configuredLifeMax>0?configuredLifeMax:Math.max(1,sourceLifeMax||20);
+     const currentLife=Number.isFinite(Number(stats.life))?Number(stats.life):lifeMax;
+     stats.life=Math.max(-lifeMax,Math.min(lifeMax,currentLife+lifeChange));
+     item.metadata[EFFECTS_NS]={...(data||{}),effects,stats};
+    }else if(data?.effects){
+     item.metadata[EFFECTS_NS]={...data,effects};
+    }
+    if(Object.keys(turnEffects).length){initiative.turnDamageByEffect=turnEffects;initiative.turnDamage=lifeChange;}else{delete initiative.turnDamageByEffect;delete initiative.turnDamage;}
    }
   });
  }
