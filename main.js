@@ -153,15 +153,16 @@ async function saveStatsCheckbox(input){
 
 function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
- const key=input.dataset.statBar,range=input.dataset.range,rawValue=Number(input.value),value=range==="negative"?rawValue-max:rawValue,max=Number(input.max);
+ const key=input.dataset.statBar,range=input.dataset.range,rawValue=Number(input.value),max=Number(input.max),value=range==="negative"?rawValue-max:rawValue;
  const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");if(barIcon){const negative=value<=0;barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));barIcon.dataset.statHelp=key+(negative?"-negative":"");}
  const positive=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="positive"]');
  const negative=$('stats-content').querySelector('[data-stat-bar="'+key+'"][data-range="negative"]');
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
  const paint=(el,negativeMode=false)=>{if(!el)return;const min=Math.abs(Number(el.min)),max=Math.abs(Number(el.max)),denom=Math.max(min,max,1),pct=Math.max(0,Math.min(100,Math.abs(Number(el.value))/denom*100));el.style.background=negativeMode?'linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)':'linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';};
- paint(positive);paint(negative,true);
  if(range==="positive"&&value===0&&negative){negative.hidden=false;negative.value=String(Number(negative.max));}
  if(range==="negative"&&positive)positive.value="0";
+ paint(positive);paint(negative,true);
+
  
 }
 async function saveCurrentStat(input){
