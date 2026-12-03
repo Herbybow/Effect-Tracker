@@ -558,3 +558,6 @@ body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
 body.stats-popover-mode #cancel-stats{
  height:22px!important;min-height:22px!important;padding-top:2px!important;padding-bottom:2px!important;
 }
+
+/* Add a small breathing space below the OK / Cancel controls. */
+body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
