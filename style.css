@@ -116,6 +116,17 @@
 .modifier-column{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .modifier-column>.drop{width:38px;height:38px;object-fit:contain}
 .modifier-column input{width:100%;min-width:0;box-sizing:border-box;background:#302b35;color:#eee;border:1px solid #555;border-radius:6px;padding:7px 3px;text-align:center;font-size:12px}
+.modifier-stepper{display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:stretch;width:100%;min-width:0;border-radius:6px;overflow:hidden}
+.modifier-stepper input{width:100%;min-width:0;border-radius:6px 0 0 6px!important;appearance:textfield!important;-moz-appearance:textfield!important}
+.modifier-stepper input::-webkit-inner-spin-button,.modifier-stepper input::-webkit-outer-spin-button{-webkit-appearance:none!important;margin:0!important}
+.modifier-step-buttons{display:grid;grid-template-rows:1fr 1fr;width:22px}
+.modifier-step-buttons button{display:flex;align-items:center;justify-content:center;min-width:0;padding:0;border:1px solid;border-left:0;border-radius:0;background:#302b35;font-size:10px;line-height:1;cursor:pointer}
+.modifier-step-buttons button:first-child{border-radius:0 5px 0 0}
+.modifier-step-buttons button:last-child{border-top:0;border-radius:0 0 5px 0}
+.modifier-column[data-effect="toucher"] .modifier-step-buttons button{color:#397e9c;border-color:#397e9c;background:#14212a}
+.modifier-column[data-effect="critique"] .modifier-step-buttons button{color:#9c8d4c;border-color:#9c8d4c;background:#262315}
+.modifier-column[data-effect="resistance"] .modifier-step-buttons button{color:#9d5948;border-color:#9d5948;background:#2b1c19}
+.modifier-step-buttons button:active{filter:brightness(1.35)}
 .modifier-column input::-webkit-inner-spin-button,.modifier-column input::-webkit-outer-spin-button{opacity:1;filter:brightness(.45)}
 .modifier-column>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;width:100%}
 .modifier-column button{min-width:0;padding:6px 0;background:#302b35;border:1px solid #666;border-radius:5px;color:#eee;font-weight:700}
