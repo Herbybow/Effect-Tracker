@@ -90,28 +90,30 @@ function statBarMarkup(key,max,value){
  '</div>'+statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
- const effectModifier=effectsOf(item).filter(effect=>effect.type===type).reduce((total,effect)=>total+(Number(effect.power)||0),0);
+ const raw=item?.metadata?.[NS]?.effects?.[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);
+ const effectModifier=list.filter(effect=>Number(effect.charges)>0).reduce((total,effect)=>total+(Number(effect.power)||0),0);
  const values=valueEffectsOf(item).reduce((total,effect)=>total+(type==="toucher"?(effect.type==="blind"?-10*effect.value:effect.type==="gel"?-5*effect.value:0):type==="critique"&&effect.type==="gel"?-5*effect.value:0),0);
  return effectModifier+values;
 }
 function formatAdjusted(base,modifier){return base+modifier;}
+function affectedClass(modifier){return modifier!==0?" stat-score-affected":"";}
 function renderStats(item){
  const panel=$("stats-panel"),content=$("stats-content");
  if(!panel||!content)return;
  panel.hidden=!item||item.id!==activeId;
  if(panel.hidden)return;
- const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance");
+ const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance"),drameMod=currentModifier(item,"drame");
  const checks=key=>{const checkedFile=key==="espoir"?"Hope check.svg":"Deathdoor Check.svg",uncheckedFile=key==="espoir"?"Hope uncheck.svg":"Deathdoor Uncheck.svg";return '<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span><img src="./effects/'+(s[key][i]?checkedFile:uncheckedFile)+'" alt=""></span></label>').join('')+'</div>';};
  content.innerHTML=
  '<div class="stats-row stats-life">'+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
  '<div class="stats-row stats-mental">'+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
- '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
+ '<span class="stat-base">'+s.toucher+'</span>'+statIcon("Toucher.svg","Toucher")+'<strong class="stat-score'+affectedClass(touchMod)+'">'+formatAdjusted(s.toucher,touchMod)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-crit-drama">'+
- '<span class="stat-base">'+s.critique+'</span>'+statIcon("Drame.svg","Drame")+'<strong class="stat-score drame-score">'+(100-s.drame)+'</strong>'+
- statIcon("Critique.svg","Critique")+'<strong class="stat-score">'+formatAdjusted(s.critique,critMod)+'</strong></div>'+
+ '<span class="stat-base">'+s.critique+'</span>'+statIcon("Drame.svg","Drame")+'<strong class="stat-score drame-score'+affectedClass(drameMod)+'">'+formatAdjusted(100-s.drame,drameMod)+'</strong>'+
+ statIcon("Critique.svg","Critique")+'<strong class="stat-score'+affectedClass(critMod)+'">'+formatAdjusted(s.critique,critMod)+'</strong></div>'+
  '<div class="stats-row stat-score-row stats-aligned-score">'+
- '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
+ '<span class="stat-base">'+s.resistance+'</span>'+statIcon("Résistance.svg","Résistances")+'<strong class="stat-score'+affectedClass(resMod)+'">'+formatAdjusted(s.resistance,resMod)+'</strong></div>'+
  ((s.armure!==0||s.lucidite!==0)?'<div class="stats-row stat-score-row stats-armor-lucidite">'+
  (s.armure!==0?'<span class="stat-base"></span>'+statIcon("Armure.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+
  (s.lucidite!==0?'<span class="stat-base"></span>'+statIcon("Lucidité.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+'</div>':'')+
