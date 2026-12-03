@@ -80,10 +80,13 @@ function statsOf(item){
 }
 function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
 function statBarMarkup(key,max,value){
- const fill=value<=0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
- const pct=max?Math.min(100,(value<=0?max+value:value)/max*100):0;
+ const positive=Math.max(0,value),negativePosition=Math.max(0,max+Math.min(0,value));
+ const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
+ const positivePct=max?positive/max*100:0,negativePct=max?negativePosition/max*100:0,critical=value<=0;
  return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
- '<input class="stat-range '+key+'" data-stat-bar="'+key+'" type="range" min="'+(-max)+'" max="'+max+'" step="1" value="'+value+'" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)" aria-label="'+key+' bar">'+
+ '<input class="stat-range positive '+key+'" data-stat-bar="'+key+'" data-range="positive" type="range" min="0" max="'+max+'" step="1" value="'+positive+'" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)" aria-label="'+key+' bar" '+(critical?'hidden':'')+'>'+
+ '<div class="stat-range-placeholder" '+(critical?'':'hidden')+' aria-hidden="true"></div>'+
+ '<input class="stat-range negative '+key+'" data-stat-bar="'+key+'" data-range="negative" type="range" min="0" max="'+max+'" step="1" value="'+negativePosition+'" style="background:linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+negativePct+'%,#080808 '+negativePct+'%,#080808 100%)" aria-label="'+key+' critical bar" '+(critical?'':'hidden')+'>'+
  '</div>'+statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
@@ -151,13 +154,18 @@ async function saveStatsCheckbox(input){
 
 function handleStatsBarInput(event){
  const input=event.target;if(!input.matches("input[data-stat-bar]"))return;
- const key=input.dataset.statBar,value=Number(input.value),max=Number(input.max);
+ const key=input.dataset.statBar,range=input.dataset.range,rawValue=Number(input.value),max=Number(input.max),value=range==="negative"?rawValue-max:rawValue;
+ const block=input.closest(".stat-bar-block"),positive=block.querySelector('[data-stat-bar="'+key+'"][data-range="positive"]'),negative=block.querySelector('[data-stat-bar="'+key+'"][data-range="negative"]'),placeholder=block.querySelector(".stat-range-placeholder");
+ const critical=value<=0,negativePosition=Math.max(0,max+Math.min(0,value));
+ positive.value=String(Math.max(0,value));negative.value=String(negativePosition);
+ positive.hidden=critical;placeholder.hidden=!critical;negative.hidden=!critical;
  const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);
  const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");
- if(barIcon){const negative=value<=0;barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));barIcon.dataset.statHelp=key+(negative?"-negative":"");}
- const fill=value<=0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
- const pct=max?Math.min(100,(value<=0?max+value:value)/max*100):0;
- input.style.background='linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';
+ if(barIcon){const isNegative=value<=0;barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));barIcon.dataset.statHelp=key+(isNegative?"-negative":"");}
+ const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
+ const positivePct=max?Math.max(0,Math.min(100,Number(positive.value)/max*100)):0,negativePct=max?Math.max(0,Math.min(100,negativePosition/max*100)):0;
+ positive.style.background='linear-gradient(to right,'+fill+' 0%,'+fill+' '+positivePct+'%,#080808 '+positivePct+'%,#080808 100%)';
+ negative.style.background='linear-gradient(to right,'+negativeFill+' 0%,'+negativeFill+' '+negativePct+'%,#080808 '+negativePct+'%,#080808 100%)';
 }
 async function saveCurrentStat(input){
  const item=active();if(!item)return;
@@ -390,21 +398,24 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
   const input=event.target.closest("input[data-stat-bar]");if(!input||event.button!==0)return;
   event.preventDefault();
   const rect=input.getBoundingClientRect(),max=Number(input.max),ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)));
-  const startValue=Math.round(-max+ratio*2*max);
-  statBarDrag={input,pointerId:event.pointerId,startX:event.clientX,startValue,max,width:Math.max(1,rect.width)};
-  if(Number(input.value)!==startValue){input.value=String(startValue);input.dispatchEvent(new Event("input",{bubbles:true}));}
-  input.setPointerCapture?.(event.pointerId);
+  const startValue=input.dataset.range==="negative"?-max+ratio*max:ratio*max;
+  statBarDrag={key:input.dataset.statBar,pointerId:event.pointerId,startX:event.clientX,startValue,max,width:Math.max(1,rect.width)};
+  $("stats-content").setPointerCapture?.(event.pointerId);
+  const active=$("stats-content").querySelector('[data-stat-bar="'+statBarDrag.key+'"][data-range="'+(startValue<=0?"negative":"positive")+'"]');
+  if(active){active.value=String(startValue<=0?max+startValue:startValue);active.dispatchEvent(new Event("input",{bubbles:true}));}
  });
  $("stats-content").addEventListener("pointermove",event=>{
   if(!statBarDrag||event.pointerId!==statBarDrag.pointerId)return;
-  const drag=statBarDrag,delta=event.clientX-drag.startX;
-  const value=Math.max(-drag.max,Math.min(drag.max,Math.round(drag.startValue+(delta/drag.width)*(2*drag.max))));
-  if(Number(drag.input.value)!==value){drag.input.value=String(value);drag.input.dispatchEvent(new Event("input",{bubbles:true}));}
+  const drag=statBarDrag,value=Math.max(-drag.max,Math.min(drag.max,Math.round(drag.startValue+((event.clientX-drag.startX)/drag.width)*drag.max)));
+  const range=value<=0?"negative":"positive",active=$("stats-content").querySelector('[data-stat-bar="'+drag.key+'"][data-range="'+range+'"]');
+  if(active){const raw=range==="negative"?drag.max+value:value;if(Number(active.value)!==raw){active.value=String(raw);active.dispatchEvent(new Event("input",{bubbles:true}));}}
  });
  const finishStatBarDrag=event=>{
   if(!statBarDrag||event.pointerId!==statBarDrag.pointerId)return;
-  const input=statBarDrag.input;statBarDrag=null;
-  input.dispatchEvent(new Event("change",{bubbles:true}));
+  const drag=statBarDrag;statBarDrag=null;
+  const active=$("stats-content").querySelector('[data-stat-bar="'+drag.key+'"][data-range="'+(Number($(drag.key+"-value").textContent)<=0?"negative":"positive")+'"]');
+  if(active)active.dispatchEvent(new Event("change",{bubbles:true}));
+  if($("stats-content").hasPointerCapture?.(event.pointerId))$("stats-content").releasePointerCapture(event.pointerId);
  };
  $("stats-content").addEventListener("pointerup",finishStatBarDrag);
  $("stats-content").addEventListener("pointercancel",finishStatBarDrag);
