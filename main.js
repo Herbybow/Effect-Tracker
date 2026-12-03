@@ -80,8 +80,8 @@ function statsOf(item){
 }
 function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
 function statBarMarkup(key,max,value){
- const fill=value<0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
- const pct=max?Math.min(100,Math.abs(value)/max*100):0;
+ const fill=value<=0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
+ const pct=max?Math.min(100,(value<=0?max+value:value)/max*100):0;
  return '<span class="stat-total">'+max+'</span><div class="stat-bar-block">'+
  '<input class="stat-range '+key+'" data-stat-bar="'+key+'" type="range" min="'+(-max)+'" max="'+max+'" step="1" value="'+value+'" style="background:linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)" aria-label="'+key+' bar">'+
  '</div>'+statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
@@ -155,8 +155,8 @@ function handleStatsBarInput(event){
  const valueLabel=$(key+"-value");if(valueLabel)valueLabel.textContent=String(value);
  const barIcon=$("stats-content").querySelector(".stats-"+key+" .stats-icon");
  if(barIcon){const negative=value<=0;barIcon.src="./effects/"+(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"));barIcon.dataset.statHelp=key+(negative?"-negative":"");}
- const fill=value<0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
- const pct=max?Math.min(100,Math.abs(value)/max*100):0;
+ const fill=value<=0?(key==="life"?"#79502f":"#633b91"):(key==="life"?"#e34b58":"#a66be8");
+ const pct=max?Math.min(100,(value<=0?max+value:value)/max*100):0;
  input.style.background='linear-gradient(to right,'+fill+' 0%,'+fill+' '+pct+'%,#080808 '+pct+'%,#080808 100%)';
 }
 async function saveCurrentStat(input){
