@@ -428,6 +428,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("clear-effects").addEventListener("click",()=>void clearEffects());
  $("hit-effects").addEventListener("click",()=>void hitEffects());
  document.querySelectorAll(".modifier-charge").forEach(button=>button.addEventListener("click",()=>void applyModifier(button.dataset.effect,Number(button.dataset.charges))));
+ document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
  OBR.player.onChange(player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;render();}});
  OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(STATS_POPOVER_MODE&&active())await openStatsEditor();
