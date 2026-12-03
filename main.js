@@ -120,7 +120,7 @@ const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-
 async function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  if(!STATS_POPOVER_MODE){
-  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:790,height:470,anchorReference:"POSITION",anchorPosition:{left:340,top:158},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+  try{await OBR.popover.open({id:STATS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?stats-editor=1",width:790,height:470,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
   catch(error){console.error(error);notify("Could not open Edit Stats: "+errorText(error));}
   return;
  }
