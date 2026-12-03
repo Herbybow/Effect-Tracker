@@ -377,6 +377,7 @@ OBR.onReady(()=>{void(async()=>{try{
  document.querySelectorAll(".drop[alt]").forEach(icon=>icon.addEventListener("click",event=>{event.stopPropagation();const type=icon.alt.toLowerCase();showEffectHelp(type,icon);}));
  $("stats-content").addEventListener("click",event=>{const icon=event.target.closest("img[data-stat-help]");if(icon){event.stopPropagation();showStatHelp(icon.dataset.statHelp,icon);}});
  $("stats-form").addEventListener("click",event=>{const icon=event.target.closest("[data-stat-help]");if(icon){event.preventDefault();event.stopPropagation();showStatHelp(icon.dataset.statHelp,icon);}});
+ $("stats-form").addEventListener("focusin",event=>{if(event.target.matches(".stats-edit-group input[type=number]"))event.target.select();});
  document.addEventListener("click",event=>{const tip=$("effect-help");if(tip&&!tip.contains(event.target)&&!event.target.closest(".drop")&&!event.target.closest("#stats-content img[data-stat-help]")&&!event.target.closest("#stats-form [data-stat-help]"))tip.classList.remove("visible");});
  document.querySelectorAll(".effect-column button[data-tier]").forEach(b=>b.addEventListener("click",()=>applyEffect(b.dataset.effect,Number(b.dataset.tier))));
  document.querySelectorAll(".value-effect-column button[data-value]").forEach(b=>b.addEventListener("click",()=>setValueEffect(b.dataset.effect,Number(b.dataset.value))));

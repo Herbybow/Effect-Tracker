@@ -482,3 +482,18 @@ body.stats-popover-mode #cancel-stats{
 body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
   flex:0 0 160px!important;width:160px!important;min-width:160px!important;
 }
+
+/* Edit Stats: narrower section cards and neutral grey OK / dark red Cancel. */
+body.stats-popover-mode .stats-edit-groups{
+  grid-template-columns:repeat(4,minmax(0,150px))!important;
+  width:max-content!important;
+  max-width:100%!important;
+  gap:7px!important;
+}
+body.stats-popover-mode .stats-edit-group{min-width:0!important}
+body.stats-popover-mode #cancel-stats{
+  background:#641b25!important;border-color:#87313c!important;color:#fff!important;
+}
+body.stats-popover-mode .stats-dialog-actions button[type="submit"]{
+  background:#68666d!important;border-color:#85828a!important;color:#fff!important;
+}
