@@ -565,3 +565,7 @@ body.stats-popover-mode #cancel-stats{
 
 /* Add a small breathing space below the OK / Cancel controls. */
 body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
+
+
+/* Underline current scores while an active effect modifies them. */
+.stat-score-affected{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
