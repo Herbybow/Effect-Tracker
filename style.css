@@ -529,7 +529,7 @@ body.stats-popover-mode{
  overflow:hidden!important;
 }
 body.stats-popover-mode #stats-modal{
- inset:10px auto auto 0!important;width:max-content!important;height:max-content!important;
+ inset:0 auto auto 0!important;width:max-content!important;height:max-content!important;
  min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;
  overflow:visible!important;align-items:flex-start!important;justify-content:flex-start!important;
 }
