@@ -273,7 +273,7 @@ async function initializeMovementTool() {
     await OBR.tool.create({
       id: TOOL_ID,
       icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/Effects.svg",
+        icon: "https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg",
         label: "Effect Tracker Move"
       }],
       defaultMode: MODE_ID
@@ -308,7 +308,6 @@ async function initializeMovementTool() {
 }
 
 export async function setupMovementTool() {
-  if (!document.getElementById("movement-panel")) return;
   setStatus("Waiting for the Owlbear scene…");
   const sceneReady = await OBR.scene.isReady();
   if (sceneReady) await initializeMovementTool();
