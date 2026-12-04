@@ -32,8 +32,6 @@
 .character-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
 .character-actions .assign-button{white-space:nowrap}
 .initiative-button{background:#393340;border-color:#625568;color:#f0e8f2}
-.clear-panel{margin-top:12px}
-.clear-panel .secondary{margin-top:0}
 
 /* Independent effect palettes */
 .effect-tag.effect-bleed{background:#512531;color:#ffd8df;border-color:#874052}
