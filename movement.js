@@ -148,28 +148,35 @@ export async function setupMovementTool() {
   button.textContent = "Preparing Movement…";
   setStatus("Waiting for the Owlbear scene…");
 
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
     if (!registered) {
       setStatus("Movement tool is not ready yet. Check the Owlbear scene and try again.");
       return;
     }
+    setStatus("Button clicked — contacting Owlbear tools…");
     try {
       if (active) {
         const previous = previousTool;
         previousTool = null;
+        setStatus("Returning to the previous Owlbear tool…");
         if (previous?.toolId && previous?.modeId && previous.toolId !== TOOL_ID) {
           await OBR.tool.activateMode(previous.toolId, previous.modeId);
         } else {
           await OBR.tool.activateMode(POINTER_TOOL_ID, POINTER_TOOL_ID);
         }
+        setStatus("Movement mode stopped.");
         return;
       }
 
-      previousTool = {
-        toolId: await OBR.tool.getActiveTool(),
-        modeId: await OBR.tool.getActiveToolMode()
-      };
+      setStatus("Reading the currently active Owlbear tool…");
+      const toolId = await OBR.tool.getActiveTool();
+      setStatus("Reading the currently active Owlbear mode…");
+      const modeId = await OBR.tool.getActiveToolMode();
+      previousTool = { toolId, modeId };
+      setStatus("Activating the Effect Tracker movement tool…");
       await OBR.tool.activateMode(TOOL_ID, MODE_ID);
+      setStatus("Activation request sent. Waiting for Owlbear to switch tools…");
     } catch (error) {
       console.error("Could not toggle Movement mode:", error);
       setStatus("Could not activate Movement: " + (error?.message || String(error)));
