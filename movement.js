@@ -59,6 +59,14 @@ async function initializeMovementTool() {
   if (registered || initializing) return;
   initializing = true;
   try {
+    await OBR.tool.create({
+      id: TOOL_ID,
+      icons: [{
+        icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
+        label: "Effect Tracker Movement"
+      }]
+    });
+
     await OBR.tool.createMode({
       id: MODE_ID,
       icons: [{
@@ -103,15 +111,6 @@ async function initializeMovementTool() {
         if (output) output.textContent = "0";
         setStatus("Movement cancelled.");
       }
-    });
-
-    await OBR.tool.create({
-      id: TOOL_ID,
-      icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
-        label: "Effect Tracker Movement"
-      }],
-      defaultMode: MODE_ID
     });
 
     registered = true;
