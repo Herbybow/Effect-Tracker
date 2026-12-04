@@ -216,7 +216,7 @@ async function resetMovementForTurn() {
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = "0";
   movementAtDragStart = 0;
-  setStatus(active ? "New turn — movement reset." : readyMessage());
+  setStatus(active ? "Turn ended — movement faded." : readyMessage());
 }
 
 async function handleInitiativeItemsChange(items) {
@@ -227,14 +227,14 @@ async function handleInitiativeItemsChange(items) {
     lastInitiativeActive = isTurnActive;
     return;
   }
-  const turnJustStarted = !lastInitiativeActive && isTurnActive;
+  const turnJustEnded = lastInitiativeActive && !isTurnActive;
   lastInitiativeActive = isTurnActive;
-  if (turnJustStarted) {
+  if (turnJustEnded) {
     try {
       await resetMovementForTurn();
     } catch (error) {
-      console.error("Could not reset movement at the start of the turn:", error);
-      setStatus("Could not reset movement: " + (error?.message || String(error)));
+      console.error("Could not fade movement at the end of the turn:", error);
+      setStatus("Could not fade movement: " + (error?.message || String(error)));
     }
   }
 }
