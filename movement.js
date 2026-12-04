@@ -7,11 +7,17 @@ const POINTER_TOOL_ID = "rodeo.owlbear.tools/pointer";
 let registered = false;
 let initializing = false;
 let active = false;
-let startPosition = null;
-let requestNumber = 0;
 let previousTool = null;
+let dragStartPointer = null;
+let dragStartItemPosition = null;
+let dragItemId = null;
+let interactionUpdate = null;
+let interactionStop = null;
+let interactionState = null;
+let distanceRequest = 0;
 
-const isCharacter = (item) => item?.layer === "CHARACTER" && item?.type === "IMAGE";
+const isCharacter = (item) =>
+  item?.layer === "CHARACTER" && item?.type === "IMAGE" && !item?.locked;
 
 function setStatus(message) {
   const status = document.getElementById("movement-status");
@@ -32,27 +38,109 @@ function updatePanel(isActive, message) {
   setStatus(message);
 }
 
-async function updateDistance(position) {
-  if (!startPosition) return;
-  const request = ++requestNumber;
-  try {
-    const distance = await OBR.scene.grid.getDistance(startPosition, position);
-    if (request !== requestNumber) return;
-    const value = Number(distance);
-    const output = document.getElementById("movement-distance");
-    if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
-  } catch (error) {
-    console.error("Movement measurement failed:", error);
-    setStatus("Could not measure this movement: " + (error?.message || String(error)));
-  }
-}
-
 function updateUnit(gridType) {
   const unit = document.getElementById("movement-unit");
   if (!unit) return;
   if (gridType === "HEX_HORIZONTAL" || gridType === "HEX_VERTICAL") unit.textContent = "hexes crossed";
   else if (gridType === "SQUARE") unit.textContent = "squares crossed";
   else unit.textContent = "grid units";
+}
+
+async function updateDistance(position) {
+  if (!dragStartPointer) return;
+  const request = ++distanceRequest;
+  try {
+    const distance = await OBR.scene.grid.getDistance(dragStartPointer, position);
+    if (request !== distanceRequest) return;
+    const value = Number(distance);
+    const output = document.getElementById("movement-distance");
+    if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
+  } catch (error) {
+    console.error("Movement measurement failed:", error);
+    setStatus("Could not measure movement: " + (error?.message || String(error)));
+  }
+}
+
+async function beginCharacterDrag(event) {
+  const target = event.target;
+  if (!isCharacter(target)) {
+    setStatus("Drag an unlocked character token to move it.");
+    return;
+  }
+
+  dragStartPointer = { ...event.pointerPosition };
+  dragItemId = target.id;
+  distanceRequest++;
+  const output = document.getElementById("movement-distance");
+  if (output) output.textContent = "0";
+  setStatus("Preparing to move " + (target.name || "character") + "…");
+
+  try {
+    const items = await OBR.scene.items.getItems([target.id]);
+    const item = items[0];
+    if (!item || !isCharacter(item)) throw new Error("The character is no longer available or is locked.");
+
+    dragStartItemPosition = { ...item.position };
+    interactionState = item;
+    [interactionUpdate, interactionStop] = await OBR.interaction.startItemInteraction(item);
+    setStatus("Moving " + (item.name || "character") + "…");
+  } catch (error) {
+    console.error("Could not start character movement:", error);
+    clearDragState();
+    setStatus("Could not move this character: " + (error?.message || String(error)));
+  }
+}
+
+function moveCharacterToPointer(position) {
+  if (!interactionUpdate || !dragStartPointer || !dragStartItemPosition) return;
+
+  const dx = position.x - dragStartPointer.x;
+  const dy = position.y - dragStartPointer.y;
+  interactionState = interactionUpdate((draft) => {
+    draft.position = {
+      x: dragStartItemPosition.x + dx,
+      y: dragStartItemPosition.y + dy
+    };
+  });
+}
+
+function clearDragState() {
+  dragStartPointer = null;
+  dragStartItemPosition = null;
+  dragItemId = null;
+  interactionUpdate = null;
+  interactionStop = null;
+  interactionState = null;
+  distanceRequest++;
+}
+
+async function finishCharacterDrag(position, cancelled = false) {
+  if (!dragStartPointer) return;
+
+  moveCharacterToPointer(position);
+  await updateDistance(position);
+
+  const itemId = dragItemId;
+  const finalPosition = interactionState?.position
+    ? { ...interactionState.position }
+    : null;
+  const stop = interactionStop;
+
+  clearDragState();
+  try {
+    stop?.();
+    if (itemId && finalPosition) {
+      await OBR.scene.items.updateItems([itemId], (items) => {
+        if (items[0]) items[0].position = finalPosition;
+      });
+    }
+    setStatus(cancelled
+      ? "Movement cancelled; current token position saved."
+      : "Movement complete. Drag another character or click Stop Movement.");
+  } catch (error) {
+    console.error("Could not save character position:", error);
+    setStatus("Movement ended, but saving failed: " + (error?.message || String(error)));
+  }
 }
 
 async function initializeMovementTool() {
@@ -67,41 +155,25 @@ async function initializeMovementTool() {
         filter: { activeTools: [TOOL_ID] }
       }],
       onActivate() {
-        updatePanel(true, "Movement mode active — drag a character token on the map.");
+        updatePanel(true, "Movement active — drag a character token on the map.");
       },
       onDeactivate() {
-        startPosition = null;
-        requestNumber++;
+        if (dragStartPointer) void finishCharacterDrag(dragStartPointer, true);
         updatePanel(false, "Movement mode inactive.");
       },
       onToolDragStart(_, event) {
-        if (!isCharacter(event.target)) {
-          startPosition = null;
-          setStatus("Start the drag on a character token.");
-          return;
-        }
-        startPosition = { ...event.pointerPosition };
-        requestNumber++;
-        const output = document.getElementById("movement-distance");
-        if (output) output.textContent = "0";
-        setStatus("Measuring " + (event.target.name || "character") + "…");
+        void beginCharacterDrag(event);
       },
       onToolDragMove(_, event) {
-        if (startPosition) void updateDistance(event.pointerPosition);
+        if (!dragStartPointer) return;
+        moveCharacterToPointer(event.pointerPosition);
+        void updateDistance(event.pointerPosition);
       },
       onToolDragEnd(_, event) {
-        if (!startPosition) return;
-        void updateDistance(event.pointerPosition).then(() => {
-          startPosition = null;
-          setStatus("Movement measured. Drag another character or stop the tool.");
-        });
+        void finishCharacterDrag(event.pointerPosition);
       },
-      onToolDragCancel() {
-        startPosition = null;
-        requestNumber++;
-        const output = document.getElementById("movement-distance");
-        if (output) output.textContent = "0";
-        setStatus("Movement cancelled.");
+      onToolDragCancel(_, event) {
+        void finishCharacterDrag(event.pointerPosition, true);
       }
     });
 
@@ -116,6 +188,7 @@ async function initializeMovementTool() {
 
     registered = true;
     updatePanel(false, "Ready. Click Start Movement, then drag a character token on the map.");
+
     try {
       updateUnit(await OBR.scene.grid.getType());
       OBR.scene.grid.onChange((grid) => updateUnit(grid.type));
@@ -123,13 +196,18 @@ async function initializeMovementTool() {
       console.warn("Could not read the scene grid yet:", error);
     }
 
-    OBR.tool.onToolModeChange((modeId) => {
-      if (modeId !== MODE_ID) {
-        startPosition = null;
-        requestNumber++;
+    OBR.tool.onToolChange((toolId) => {
+      if (toolId !== TOOL_ID && active) {
+        if (dragStartPointer) void finishCharacterDrag(dragStartPointer, true);
         updatePanel(false, "Movement mode inactive.");
-      } else {
-        updatePanel(true, "Movement mode active — drag a character token on the map.");
+      }
+    });
+    OBR.tool.onToolModeChange((modeId) => {
+      if (modeId !== MODE_ID && active) {
+        if (dragStartPointer) void finishCharacterDrag(dragStartPointer, true);
+        updatePanel(false, "Movement mode inactive.");
+      } else if (modeId === MODE_ID) {
+        updatePanel(true, "Movement active — drag a character token on the map.");
       }
     });
   } catch (error) {
@@ -154,29 +232,32 @@ export async function setupMovementTool() {
       setStatus("Movement tool is not ready yet. Check the Owlbear scene and try again.");
       return;
     }
-    setStatus("Button clicked — contacting Owlbear tools…");
+
     try {
       if (active) {
         const previous = previousTool;
         previousTool = null;
-        setStatus("Returning to the previous Owlbear tool…");
-        if (previous?.toolId && previous?.modeId && previous.toolId !== TOOL_ID) {
-          await OBR.tool.activateMode(previous.toolId, previous.modeId);
-        } else {
-          await OBR.tool.activateMode(POINTER_TOOL_ID, POINTER_TOOL_ID);
+        setStatus("Stopping Movement…");
+        const restoreTool = previous?.toolId && previous.toolId !== TOOL_ID
+          ? previous.toolId
+          : POINTER_TOOL_ID;
+        await OBR.tool.activateTool(restoreTool);
+        if (previous?.toolId === restoreTool && previous?.modeId) {
+          await OBR.tool.activateMode(restoreTool, previous.modeId);
         }
-        setStatus("Movement mode stopped.");
+        updatePanel(false, "Movement stopped.");
         return;
       }
 
-      setStatus("Reading the currently active Owlbear tool…");
-      const toolId = await OBR.tool.getActiveTool();
-      setStatus("Reading the currently active Owlbear mode…");
-      const modeId = await OBR.tool.getActiveToolMode();
-      previousTool = { toolId, modeId };
-      setStatus("Activating the Effect Tracker movement tool…");
+      setStatus("Preparing Movement…");
+      previousTool = {
+        toolId: await OBR.tool.getActiveTool(),
+        modeId: await OBR.tool.getActiveToolMode()
+      };
+      setStatus("Switching to Effect Tracker Movement…");
+      await OBR.tool.activateTool(TOOL_ID);
       await OBR.tool.activateMode(TOOL_ID, MODE_ID);
-      setStatus("Activation request sent. Waiting for Owlbear to switch tools…");
+      updatePanel(true, "Movement active — drag a character token on the map.");
     } catch (error) {
       console.error("Could not toggle Movement mode:", error);
       setStatus("Could not activate Movement: " + (error?.message || String(error)));
