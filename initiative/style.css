@@ -76,7 +76,14 @@ html,body,#root{width:100%;height:100%;min-height:0;overflow:hidden;background:t
 .initiative-movement-count{font-size:1rem!important;line-height:1!important;font-weight:800!important}
 .initiative-movement-count.movement-zero{color:#aaa!important}
 .initiative-movement-count.movement-normal{color:#66CC99!important}
+.initiative-movement-count.movement-five{color:#CCCC33!important}
 .initiative-movement-count.movement-four{color:#99CC66!important}
 .initiative-movement-count.movement-six{color:#CCCC33!important}
 .initiative-movement-count.movement-seven{color:#FFCC00!important}
 .initiative-movement-count.movement-eight{color:#FF3300!important}
+
+/* Initiative turn total reflects the net life change. */
+.initiative-turn-total{font-weight:800!important;white-space:nowrap}
+.initiative-turn-total.turn-total-negative{color:#FF0000!important}
+.initiative-turn-total.turn-total-zero{color:#aaa!important}
+.initiative-turn-total.turn-total-positive{color:#00FF00!important}
