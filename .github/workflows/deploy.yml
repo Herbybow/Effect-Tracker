@@ -1,9 +1,8 @@
 name: Build and deploy Effect Tracker
-# Also publish the isolated movement prototype from its dedicated branch.
 
 on:
   push:
-    branches: ["main", "movement-prototype"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -21,31 +20,17 @@ jobs:
     steps:
       - name: Check out stable site source
         uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Check out movement prototype source
-        uses: actions/checkout@v4
-        with:
-          ref: movement-prototype
-          path: prototype-source
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build stable Effect Tracker and Initiative
+      - name: Build Effect Tracker and Initiative
         run: |
           npm install
           npm run build
-      - name: Build movement prototype
-        working-directory: prototype-source
-        run: |
-          npm install
-          npm run build
-      - name: Add prototype under /prototype
-        run: mkdir -p dist/prototype && cp -R prototype-source/dist/. dist/prototype/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload combined site
+      - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
