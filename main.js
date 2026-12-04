@@ -94,7 +94,9 @@ function currentModifier(item,type){
  const raw=item?.metadata?.[NS]?.effects?.[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);
  const effectModifier=list.filter(effect=>Number(effect.charges)>0).reduce((total,effect)=>total+(Number(effect.power)||0),0);
  const values=valueEffectsOf(item).reduce((total,effect)=>total+(type==="toucher"?(effect.type==="blind"?-10*effect.value:effect.type==="gel"?-5*effect.value:0):type==="critique"&&effect.type==="gel"?-5*effect.value:0),0);
- return effectModifier+values;
+ const movement=Math.max(0,Number(personalData?.movementByCharacter?.[item?.id])||0);
+ const movementModifier=type==="toucher"?(movement===0?10:movement<=3?0:movement<=7?-(movement-3)*10:-40):0;
+ return effectModifier+values+movementModifier;
 }
 function formatAdjusted(base,modifier){return base+modifier;}
 function affectedClass(modifier){return modifier!==0?" stat-score-affected":"";}
@@ -431,7 +433,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll(".modifier-charge").forEach(button=>button.addEventListener("click",()=>void applyModifier(button.dataset.effect,Number(button.dataset.charges))));
  document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
- OBR.player.onChange(player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;render();}});
+ OBR.player.onChange(async player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;}try{const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};render();}catch(error){console.error("Could not refresh personal movement modifiers:",error);if(picked)render();}});
  OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(STATS_POPOVER_MODE&&active())await openStatsEditor();
  }catch(e){console.error(e);notify(`Startup error: ${errorText(e)}`);} })();});
 window.addEventListener("error",e=>{console.error("Effect Tracker script error:",e.message);});
