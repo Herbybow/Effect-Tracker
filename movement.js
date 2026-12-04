@@ -53,15 +53,6 @@ export async function setupMovementTool() {
   const button = document.getElementById("start-movement");
   if (!button) return;
 
-  await OBR.tool.create({
-    id: TOOL_ID,
-    icons: [{
-      icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
-      label: "Effect Tracker Movement"
-    }],
-    defaultMode: MODE_ID
-  });
-
   await OBR.tool.createMode({
     id: MODE_ID,
     icons: [{
@@ -104,6 +95,15 @@ export async function setupMovementTool() {
       document.getElementById("movement-distance").textContent = "0";
       updatePanel(true, "Movement cancelled.");
     }
+  });
+
+  await OBR.tool.create({
+    id: TOOL_ID,
+    icons: [{
+      icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
+      label: "Effect Tracker Movement"
+    }],
+    defaultMode: MODE_ID
   });
 
   updateUnit(await OBR.scene.grid.getType());
