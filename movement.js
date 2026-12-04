@@ -16,7 +16,7 @@ let dragSession = 0;
 let moveRequest = 0;
 let latestPosition = null;
 let movementAtDragStart = 0;
-let lastInitiativeActive = null;
+let lastInitiativeActiveByCharacter = new Map();
 
 function setStatus(message) {
   const status = document.getElementById("movement-status");
@@ -63,11 +63,6 @@ async function refreshAssignedCharacter() {
   const savedDistance = Math.max(0, Number(metadata?.[NS]?.movementByCharacter?.[nextId]) || 0);
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = String(savedDistance);
-  lastInitiativeActive = null;
-  if (nextId) {
-    const [character] = await OBR.scene.items.getItems(item => item.id === nextId);
-    lastInitiativeActive = character?.metadata?.[INIT_NS]?.active === true;
-  }
   if (active) setStatus(savedDistance >= 8 ? "Distance Maximale" : readyMessage());
 }
 
@@ -206,31 +201,28 @@ async function saveMovementDistance(distance) {
   await OBR.player.setMetadata({ [NS]: data });
 }
 
-async function resetMovementForTurn() {
-  if (!assignedCharacterId) return;
+async function resetAllMovementForTurn() {
   const metadata = await OBR.player.getMetadata();
   const data = JSON.parse(JSON.stringify(metadata?.[NS] || {}));
-  data.movementByCharacter = { ...(data.movementByCharacter || {}), [assignedCharacterId]: 0 };
+  const movementByCharacter = { ...(data.movementByCharacter || {}) };
+  for (const characterId of Object.keys(movementByCharacter)) {
+    movementByCharacter[characterId] = 0;
+  }
+  data.movementByCharacter = movementByCharacter;
   await OBR.player.setMetadata({ [NS]: data });
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = "0";
   movementAtDragStart = 0;
-  setStatus(active ? "Turn ended — movement faded." : readyMessage());
+  setStatus(active ? "Turn ended — all movement faded." : readyMessage());
 }
 
 async function handleInitiativeItemsChange(items) {
-  if (!assignedCharacterId) return;
-  const character = items.find(item => item.id === assignedCharacterId);
-  const isTurnActive = character?.metadata?.[INIT_NS]?.active === true;
-  if (lastInitiativeActive === null) {
-    lastInitiativeActive = isTurnActive;
-    return;
-  }
-  const turnJustEnded = lastInitiativeActive && !isTurnActive;
-  lastInitiativeActive = isTurnActive;
+  const nextStates = new Map(items.map(item => [item.id, item.metadata?.[INIT_NS]?.active === true]));
+  const turnJustEnded = [...lastInitiativeActiveByCharacter].some(([id, wasActive]) => wasActive && nextStates.get(id) !== true);
+  lastInitiativeActiveByCharacter = nextStates;
   if (turnJustEnded) {
     try {
-      await resetMovementForTurn();
+      await resetAllMovementForTurn();
     } catch (error) {
       console.error("Could not fade movement at the end of the turn:", error);
       setStatus("Could not fade movement: " + (error?.message || String(error)));
@@ -243,11 +235,13 @@ async function initializeMovementTool() {
   initializing = true;
   try {
     await refreshAssignedCharacter();
+    const initialItems = await OBR.scene.items.getItems();
+    lastInitiativeActiveByCharacter = new Map(initialItems.map(item => [item.id, item.metadata?.[INIT_NS]?.active === true]));
 
     await OBR.tool.createMode({
       id: MODE_ID,
       icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
+        icon: "https://herbybow.github.io/Effect-Tracker/Effects.svg",
         label: "Move",
         filter: { activeTools: [TOOL_ID] }
       }],
@@ -279,7 +273,7 @@ async function initializeMovementTool() {
     await OBR.tool.create({
       id: TOOL_ID,
       icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
+        icon: "https://herbybow.github.io/Effect-Tracker/Effects.svg",
         label: "Effect Tracker Move"
       }],
       defaultMode: MODE_ID
