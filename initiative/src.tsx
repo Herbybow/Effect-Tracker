@@ -45,7 +45,7 @@ function Tracker(){
     const chargeCounts:Partial<Record<EffectType,number>>={},powerByEffect:Partial<Record<EffectType,number>>={};const activeEffects=EFFECT_DEFS.filter(e=>{const raw=effectData[e.type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const charges=list.reduce((sum:number,b:any)=>sum+Math.max(0,Number(b.charges)||0),0);const power=list.reduce((sum:number,b:any)=>sum+(Number.isFinite(Number(b.power))?Number(b.power):(Number(b.damage)||0)),0);if(charges>0)chargeCounts[e.type]=charges;if(charges>0)powerByEffect[e.type]=power;return charges>0;}).map(e=>e.type);
     const saved= m.turnDamageByEffect&&typeof m.turnDamageByEffect==="object"?m.turnDamageByEffect:undefined;
     const valueEffects:Partial<Record<ValueEffectType,number>>={};
-    for(const e of VALUE_EFFECT_DEFS){const value=Math.max(0,Math.min(9,Number(effectData[e.type])||0));if(value>0)valueEffects[e.type]=value;}
+    for(const e of VALUE_EFFECT_DEFS){const value=Math.max(0,Math.min(e.type==="esquive"?12:9,Number(effectData[e.type])||0));if(value>0)valueEffects[e.type]=value;}
     const movement=Math.max(0,Number(movementByCharacter[item.id])||0);
     return [{id:item.id,count:m.count,name:item.text.plainText||item.name,active:m.active,visible:item.visible,imageUrl:item.image.url,ownerId:item.createdUserId,movement,activeEffects,chargeCounts,powerByEffect,valueEffects,turnDamageByEffect:saved,turnDamage:typeof m.turnDamage==="number"?m.turnDamage:undefined}];
    });
