@@ -77,7 +77,8 @@ function statsOf(item){
  for(const group of groups){out.statSources[group]=out.statSources[group]||{};for(const key of keys){const fallback=group==="base"?(raw[key]!==undefined&&Number.isFinite(Number(raw[key]))?Number(raw[key]):baseDefaults[key]):0;out.statSources[group][key]=Number.isFinite(Number(out.statSources[group][key]))?Number(out.statSources[group][key]):fallback;}}
  for(const key of keys){const total=groups.reduce((sum,g)=>sum+Number(out.statSources[g][key]||0),0);out[key]=key==="lifeMax"||key==="mentalMax"?Math.max(1,Math.min(999,total||10)):total;}
  for(const key of ["life","mental"])out[key]=Number.isFinite(Number(raw[key]))?Number(raw[key]):out[key==="life"?"lifeMax":"mentalMax"];
- for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);\n out.esquive=Array.from({length:12},(_,i)=>!!raw.esquive?.[i]);
+ for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
+ out.esquive=Array.from({length:12},(_,i)=>!!raw.esquive?.[i]);
  out.life=Math.max(-out.lifeMax,Math.min(out.lifeMax,out.life));out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));return out;
 }
 function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor","Esquive.svg":"esquive"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
@@ -121,7 +122,8 @@ function renderStats(item){
  ((s.armure!==0||s.lucidite!==0)?'<div class="stats-row stat-score-row stats-armor-lucidite">'+
  (s.armure!==0?'<span class="stat-base"></span>'+statIcon("Armure.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+
  (s.lucidite!==0?'<span class="stat-base"></span>'+statIcon("Lucidité.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+'</div>':'')+
- '<div class="stats-row stats-check-row">'+statIcon("Esquive.svg","Esquive")+checks("esquive")+'</div>'+\n '<div class="stats-row stats-check-row">'+statIcon("Hope.svg","Espoir")+checks("espoir")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Esquive.svg","Esquive")+checks("esquive")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Hope.svg","Espoir")+checks("espoir")+'</div>'+
  '<div class="stats-row stats-check-row">'+statIcon("Deathdoor.svg","Deathdoor")+checks("deathdoor")+'</div>';
 }
 
