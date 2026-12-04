@@ -330,9 +330,9 @@ async function migratePersonalEffects(){
  const byCharacter=personalData?.effectsByCharacter||{};
  for(const [id,entry] of Object.entries(byCharacter)){
   const old=entry?.effects?.bleed;if(!old)continue;
-  const incoming=(Array.isArray(old)?old:[old]).filter(b=>Number(b.charges)>0).map(b=>({...b,id:b.id||crypto.randomUUID()}));
+  const incoming=effectList(old).filter(b=>Number(b.charges)>0).map(b=>({...b,id:b.id||crypto.randomUUID()}));
   if(!incoming.length)continue;
-  await OBR.scene.items.updateItems([id],items=>{for(const item of items){const data=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));data.effects??={};const existing=data.effects.bleed,list=Array.isArray(existing)?existing:(existing?[existing]:[]),seen=new Set(list.map(b=>b.id).filter(Boolean));for(const b of incoming)if(!seen.has(b.id))list.push(b);data.effects.bleed=list;item.metadata={...item.metadata,[NS]:data};}});
+  await OBR.scene.items.updateItems([id],items=>{for(const item of items){const data=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));data.effects??={};const existing=data.effects.bleed,list=effectList(existing),seen=new Set(list.map(b=>b.id).filter(Boolean));for(const b of incoming)if(!seen.has(b.id))list.push(b);data.effects.bleed=list;item.metadata={...item.metadata,[NS]:data};}});
  }
  if(Object.keys(byCharacter).length){const clean={...personalData};delete clean.effectsByCharacter;await OBR.player.setMetadata({[NS]:clean});personalData=clean;}
 }
@@ -365,7 +365,7 @@ async function applyModifier(type,charges){
  const input=$("modifier-"+type),raw=String(input?.value??"").trim(),value=Number(raw),item=active(),config=EFFECT_TYPES[type];
  if(!item){notify("Assign a character first.");return;}
  if(raw===""||!Number.isInteger(value)||value< -100||value>100){notify("Enter a whole number between -100 and 100 first.");return;}
- try{await update(item.id,d=>{d.effects??={};const list=Array.isArray(d.effects[type])?d.effects[type]:(d.effects[type]?[d.effects[type]]:[]);list.push({id:crypto.randomUUID(),power:value,charges,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>Number(b.charges)>0);});if(input)input.value="";await refresh();}
+ try{await update(item.id,d=>{d.effects??={};const list=effectList(d.effects[type]);list.push({id:crypto.randomUUID(),power:value,charges,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>Number(b.charges)>0);});if(input)input.value="";await refresh();}
  catch(e){console.error(e);notify("Could not apply "+config.label+": "+errorText(e));}
 }
 async function hitEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["stunt","gel","esquive"]){const value=Math.max(0,Number(d.effects[type])||0);if(value>0){d.effects[type]=Math.max(0,value-1);changed=true;}}for(const type of ["mark","shield"]){const raw=d.effects[type],list=effectList(raw);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}});if(!changed){notify("No Stunt, Gel, Mark or Shield to reduce.");return;}notify("Hit applied: Stunt/Gel power and Mark/Shield charges reduced by 1.");await refresh();}catch(e){console.error(e);notify(`Could not apply Hit: ${errorText(e)}`);}}
