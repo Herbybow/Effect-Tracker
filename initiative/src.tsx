@@ -141,7 +141,7 @@ function Tracker(){
     </Box>
     <Box className="initiative-effect-line initiative-fixed-row">
      {EFFECT_DEFS.filter(e=>["bleed","poison","fire","regen"].includes(e.type)).map(e=>{const shown=item.activeEffects.includes(e.type)||!!item.turnDamageByEffect?.[e.type];return <Box key={e.type} className="initiative-effect-cell initiative-fixed-cell" sx={{visibility:shown?"visible":"hidden"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-damage initiative-${e.type}`}>{item.turnDamageByEffect?.[e.type]?(e.type==="regen"?"+":"−")+item.turnDamageByEffect[e.type]:""}</Typography></Box>})}
-     <Box className="initiative-total">{item.active&&item.turnDamageByEffect&&<Typography component="span" sx={{color:(item.turnDamage||0)<0?"#ff3030":"#39d66f",fontWeight:800,whiteSpace:"nowrap"}}>{(item.turnDamage||0)>0?"+":""}{item.turnDamage||0}</Typography>}</Box>
+     <Box className="initiative-total">{item.active&&item.turnDamageByEffect&&<Typography component="span" className={`initiative-turn-total ${(item.turnDamage||0)<0?"turn-total-negative":(item.turnDamage||0)>0?"turn-total-positive":"turn-total-zero"}`}>{(item.turnDamage||0)>0?"+":""}{item.turnDamage||0}</Typography>}</Box>
     </Box>
     <Box className="initiative-effect-line initiative-fixed-row">
      {VALUE_EFFECT_DEFS.filter(e=>["stunt","root","blind","silent"].includes(e.type)).map(e=>{const shown=!!item.valueEffects[e.type];return <Box key={e.type} className="initiative-effect-cell initiative-fixed-cell" sx={{visibility:shown?"visible":"hidden"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{shown&&item.active?item.valueEffects[e.type]:""}</Typography></Box>})}
@@ -154,7 +154,7 @@ function Tracker(){
      {item.active&&<Box className="initiative-total initiative-movement" aria-label={`Movement: ${item.movement} hexes crossed`}>
       {item.movement===0
        ? <Typography component="span" className="initiative-movement-count movement-zero">0</Typography>
-       : <><img src={item.movement>=8?"https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg":"https://herbybow.github.io/Effect-Tracker/effects/Moove.svg"} alt="" /><Typography component="span" className={`initiative-movement-count ${item.movement>=8?"movement-eight":item.movement===7?"movement-seven":item.movement===6?"movement-six":item.movement===4?"movement-four":"movement-normal"}`}>{item.movement}</Typography></>}
+       : <><img src={item.movement>=8?"https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg":"https://herbybow.github.io/Effect-Tracker/effects/Moove.svg"} alt="" /><Typography component="span" className={`initiative-movement-count ${item.movement>=8?"movement-eight":item.movement===7?"movement-seven":item.movement===6?"movement-six":item.movement===5?"movement-five":item.movement===4?"movement-four":"movement-normal"}`}>{item.movement}</Typography></>}
      </Box>}
     </Box>
    </Box>)}
