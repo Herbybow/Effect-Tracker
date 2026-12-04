@@ -65,12 +65,8 @@ async function refreshAssignedCharacter() {
   if (active) setStatus(savedDistance >= 8 ? "Distance Maximale" : readyMessage());
 }
 
-function worldPosition(viewportPosition) {
-  // ToolEvent.pointerPosition is already in Owlbear's viewport/scene coordinate
-  // space. Do not inverse-transform it again (that doubles/scales the drag).
-  return viewportPosition;
-}
-
+// ToolEvent.pointerPosition is already in Owlbear's viewport/scene coordinate space.
+// Use it directly; inverse-transforming it again would double/scale the drag.
 async function beginCharacterDrag(event) {
   if (interaction) {
     const [, stop] = interaction;
@@ -103,7 +99,7 @@ async function beginCharacterDrag(event) {
   movementAtDragStart = Math.max(0, Number(playerMetadata?.[NS]?.movementByCharacter?.[assignedCharacterId]) || 0);
   const movementOutput = document.getElementById("movement-distance");
   if (movementOutput) movementOutput.textContent = String(movementAtDragStart);
-  const pointer = await worldPosition(event.pointerPosition);
+  const pointer = event.pointerPosition;
   dragStartPosition = { ...character.position };
   pointerOffset = {
     x: character.position.x - pointer.x,
@@ -125,7 +121,7 @@ async function moveCharacter(event) {
   const session = dragSession;
   const request = ++moveRequest;
   try {
-    const pointer = await worldPosition(event.pointerPosition);
+    const pointer = event.pointerPosition;
     if (session !== dragSession || request !== moveRequest || !interaction) return;
 
     const unsnapped = {
