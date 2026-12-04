@@ -17,7 +17,7 @@ function effectsOf(item){
   return list.filter(b=>Number(b.charges)>0).map(b=>({id:b.id||"legacy",power:Number.isFinite(Number(b.power))?Number(b.power):(Number(b.damage)||1),charges:Math.max(0,Number(b.charges)||0),type,...config}));
  });
 }
-function valueEffectsOf(item){const data=item?.metadata?.[NS]?.effects||{};return Object.entries(VALUE_EFFECTS).map(([type,config])=>({type,...config,value:Math.max(0,Math.min(9,Number(data[type])||0))}));}
+function valueEffectsOf(item){const data=item?.metadata?.[NS]?.effects||{};return Object.entries(VALUE_EFFECTS).map(([type,config])=>({type,...config,value:Math.max(0,Math.min(type==="esquive"?12:9,Number(data[type])||0))}));}
 function active(){return characters.find(x=>x.id===activeId)||null;}
 function viewed(){return characters.find(x=>x.id===selectedId)||active();}
 function render(){
@@ -78,7 +78,8 @@ function statsOf(item){
  for(const key of keys){const total=groups.reduce((sum,g)=>sum+Number(out.statSources[g][key]||0),0);out[key]=key==="lifeMax"||key==="mentalMax"?Math.max(1,Math.min(999,total||10)):total;}
  for(const key of ["life","mental"])out[key]=Number.isFinite(Number(raw[key]))?Number(raw[key]):out[key==="life"?"lifeMax":"mentalMax"];
  for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
- out.esquive=Array.from({length:12},(_,i)=>!!raw.esquive?.[i]);
+ const legacyEsquive=Math.max(0,Math.min(12,Number(item?.metadata?.[NS]?.effects?.esquive)||0));
+ out.esquive=Array.from({length:12},(_,i)=>Array.isArray(raw.esquive)?!!raw.esquive[i]:i<legacyEsquive);
  out.life=Math.max(-out.lifeMax,Math.min(out.lifeMax,out.life));out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));return out;
 }
 function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor","Esquive.svg":"esquive"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
@@ -159,7 +160,7 @@ async function saveEditedStats(){
 async function saveStatsCheckbox(input){
  const item=active();if(!item)return;
  const key=input.dataset.statCheck,index=Number(input.value),checked=input.checked;
- try{await update(item.id,d=>{const s=statsOf(item);s[key]=s[key].map((_,i)=>checked?i<=index:i<index&&s[key][i]);d.stats=s;});await refresh();}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
+ try{await update(item.id,d=>{const s=statsOf(item);s[key]=s[key].map((_,i)=>checked?i<=index:i<index&&s[key][i]);d.stats=s;if(key==="esquive")d.effects.esquive=s.esquive.filter(Boolean).length;});await refresh();}catch(e){input.checked=!checked;console.error(e);notify("Could not update "+key+": "+errorText(e));}
 }
 
 function handleStatsBarInput(event){
