@@ -44,7 +44,6 @@ function updateUnit(gridType) {
 }
 
 function cumulativeMovementDistance(distance) {
-  const value = Number(distance);
   const travelled = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
   return movementAtDragStart + travelled;
 }
@@ -144,7 +143,6 @@ async function moveCharacter(event) {
 
     const distance = await OBR.scene.grid.getDistance(dragStartPosition, position);
     if (session !== dragSession || request !== moveRequest) return;
-    const value = Number(distance);
     const safeDistance = cumulativeMovementDistance(distance);
     const output = document.getElementById("movement-distance");
     if (output) output.textContent = String(safeDistance);
@@ -177,7 +175,6 @@ async function finishCharacterDrag(cancelled = false) {
         if (items[0]) items[0].position = finalPosition;
       });
       const distance = await OBR.scene.grid.getDistance(dragStartPosition, finalPosition);
-      const value = Number(distance);
       const safeDistance = cumulativeMovementDistance(distance);
       await saveMovementDistance(safeDistance);
       if (session === dragSession) {
