@@ -1,14 +1,14 @@
 import OBR from "@owlbear-rodeo/sdk";
 
-const TOOL_ID = "com.effect-tracker/movement-tool";
 const MODE_ID = "com.effect-tracker/movement-mode";
 const POINTER_TOOL_ID = "rodeo.owlbear.tools/pointer";
 
 let registered = false;
 let initializing = false;
 let active = false;
-let previousTool = null;
-let dragStartPointer = null;
+let previousMode = null;
+let dragCharacterId = null;
+let dragStartPosition = null;
 let distanceRequest = 0;
 
 const isCharacter = (item) =>
@@ -40,16 +40,29 @@ function updateUnit(gridType) {
   else unit.textContent = "grid units";
 }
 
-async function scenePosition(viewportPosition) {
-  return OBR.viewport.inverseTransformPoint(viewportPosition);
+function beginCharacterDrag(event) {
+  if (!isCharacter(event.target)) {
+    dragCharacterId = null;
+    dragStartPosition = null;
+    setStatus("Drag an unlocked character token to measure its movement.");
+    return;
+  }
+
+  dragCharacterId = event.target.id;
+  dragStartPosition = { ...event.target.position };
+  distanceRequest++;
+  const output = document.getElementById("movement-distance");
+  if (output) output.textContent = "0";
+  setStatus("Measuring " + (event.target.name || "character") + "…");
 }
 
-async function updateDistance(viewportPosition) {
-  if (!dragStartPointer || !viewportPosition) return;
+async function updateDistanceFromToken() {
+  if (!dragCharacterId || !dragStartPosition) return;
   const request = ++distanceRequest;
   try {
-    const position = await scenePosition(viewportPosition);
-    const distance = await OBR.scene.grid.getDistance(dragStartPointer, position);
+    const [item] = await OBR.scene.items.getItems(candidate => candidate.id === dragCharacterId);
+    if (!item || request !== distanceRequest || !dragStartPosition) return;
+    const distance = await OBR.scene.grid.getDistance(dragStartPosition, item.position);
     if (request !== distanceRequest) return;
     const value = Number(distance);
     const output = document.getElementById("movement-distance");
@@ -60,24 +73,11 @@ async function updateDistance(viewportPosition) {
   }
 }
 
-async function beginCharacterDrag(event) {
-  if (!isCharacter(event.target)) {
-    dragStartPointer = null;
-    setStatus("Drag an unlocked character token to measure its movement.");
-    return;
-  }
-
-  dragStartPointer = await scenePosition(event.pointerPosition);
-  distanceRequest++;
-  const output = document.getElementById("movement-distance");
-  if (output) output.textContent = "0";
-  setStatus("Measuring " + (event.target.name || "character") + "…");
-}
-
-async function finishCharacterDrag(viewportPosition, cancelled = false) {
-  if (!dragStartPointer) return;
-  if (viewportPosition) await updateDistance(viewportPosition);
-  dragStartPointer = null;
+async function finishCharacterDrag(cancelled = false) {
+  if (!dragCharacterId) return;
+  await updateDistanceFromToken();
+  dragCharacterId = null;
+  dragStartPosition = null;
   distanceRequest++;
   setStatus(cancelled
     ? "Movement cancelled."
@@ -92,62 +92,52 @@ async function initializeMovementTool() {
       id: MODE_ID,
       icons: [{
         icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
-        label: "Move & Measure",
-        filter: { activeTools: [TOOL_ID] }
+        label: "Movement",
+        filter: { activeTools: [POINTER_TOOL_ID] }
       }],
-      // Use Owlbear's native drag implementation for token movement and grid snapping.
-      // The custom handlers below only measure the drag; they never move the token.
+      // Owlbear performs the actual token drag and grid snapping.
+      // We read the token's changing scene position to calculate distance.
       preventDrag: { dragging: true },
       onActivate() {
         updatePanel(true, "Movement active — drag a character token on the map.");
       },
       onDeactivate() {
-        dragStartPointer = null;
+        dragCharacterId = null;
+        dragStartPosition = null;
         distanceRequest++;
         updatePanel(false, "Movement mode inactive.");
       },
       onToolDragStart(_, event) {
-        void beginCharacterDrag(event);
+        beginCharacterDrag(event);
       },
-      onToolDragMove(_, event) {
-        if (dragStartPointer) void updateDistance(event.pointerPosition);
+      onToolDragMove() {
+        if (dragCharacterId) void updateDistanceFromToken();
       },
-      onToolDragEnd(_, event) {
-        void finishCharacterDrag(event.pointerPosition);
+      onToolDragEnd() {
+        void finishCharacterDrag();
       },
-      onToolDragCancel(_, event) {
-        void finishCharacterDrag(event?.pointerPosition, true);
+      onToolDragCancel() {
+        void finishCharacterDrag(true);
       }
-    });
-
-    await OBR.tool.create({
-      id: TOOL_ID,
-      icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
-        label: "Effect Tracker Movement"
-      }],
-      defaultMode: MODE_ID
     });
 
     registered = true;
     updatePanel(false, "Ready. Click Start Movement, then drag a character token on the map.");
     try {
       updateUnit(await OBR.scene.grid.getType());
-      OBR.scene.grid.onChange((grid) => updateUnit(grid.type));
+      OBR.scene.grid.onChange(grid => updateUnit(grid.type));
     } catch (error) {
       console.warn("Could not read the scene grid yet:", error);
     }
 
-    OBR.tool.onToolChange((toolId) => {
-      if (toolId !== TOOL_ID && active) {
-        dragStartPointer = null;
-        distanceRequest++;
-        updatePanel(false, "Movement mode inactive.");
-      }
+    OBR.scene.items.onChange(() => {
+      if (dragCharacterId) void updateDistanceFromToken();
     });
-    OBR.tool.onToolModeChange((modeId) => {
+
+    OBR.tool.onToolModeChange(modeId => {
       if (modeId !== MODE_ID && active) {
-        dragStartPointer = null;
+        dragCharacterId = null;
+        dragStartPosition = null;
         distanceRequest++;
         updatePanel(false, "Movement mode inactive.");
       } else if (modeId === MODE_ID) {
@@ -155,7 +145,7 @@ async function initializeMovementTool() {
       }
     });
   } catch (error) {
-    console.error("Could not initialize the Movement tool:", error);
+    console.error("Could not initialize the Movement mode:", error);
     updatePanel(false, "Movement unavailable: " + (error?.message || String(error)));
   } finally {
     initializing = false;
@@ -169,18 +159,18 @@ export async function setupMovementTool() {
   button.textContent = "Preparing Movement…";
   setStatus("Waiting for the Owlbear scene…");
 
-  button.addEventListener("click", async (event) => {
+  button.addEventListener("click", async event => {
     event.preventDefault();
     if (!registered) {
-      setStatus("Movement tool is not ready yet. Check the Owlbear scene and try again.");
+      setStatus("Movement is not ready yet. Check the Owlbear scene and try again.");
       return;
     }
     try {
       if (active) {
-        const previous = previousTool;
-        previousTool = null;
+        const previous = previousMode;
+        previousMode = null;
         setStatus("Stopping Movement…");
-        if (previous?.toolId && previous.toolId !== TOOL_ID && previous.modeId) {
+        if (previous?.toolId && previous?.modeId) {
           await OBR.tool.activateMode(previous.toolId, previous.modeId);
         } else {
           await OBR.tool.activateMode(POINTER_TOOL_ID, POINTER_TOOL_ID);
@@ -190,14 +180,16 @@ export async function setupMovementTool() {
       }
 
       setStatus("Activating Movement…");
-      previousTool = {
+      previousMode = {
         toolId: await OBR.tool.getActiveTool(),
         modeId: await OBR.tool.getActiveToolMode()
       };
-      await OBR.tool.activateMode(TOOL_ID, MODE_ID);
-      const activeTool = await OBR.tool.getActiveTool();
-      if (activeTool !== TOOL_ID) {
-        throw new Error("Owlbear did not activate the Effect Tracker Movement tool.");
+      // Attach the custom mode to Owlbear's Pointer tool. This lets the sheet
+      // activate it directly without requiring a separate toolbar tool click.
+      await OBR.tool.activateMode(POINTER_TOOL_ID, MODE_ID);
+      const activeMode = await OBR.tool.getActiveToolMode();
+      if (activeMode !== MODE_ID) {
+        throw new Error("Owlbear did not activate the Movement mode.");
       }
       updatePanel(true, "Movement active — drag a character token on the map.");
     } catch (error) {
@@ -208,7 +200,7 @@ export async function setupMovementTool() {
 
   const sceneReady = await OBR.scene.isReady();
   if (sceneReady) await initializeMovementTool();
-  else OBR.scene.onReadyChange((ready) => {
+  else OBR.scene.onReadyChange(ready => {
     if (ready) void initializeMovementTool();
   });
 }
