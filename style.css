@@ -530,4 +530,12 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 
 
 
-\n/* Current effects use the same accent colors as their Effect Tracker controls. */\n.value-effect-tag.value-stunt{color:#FFCC00;border-color:#b38d00;background:#594900}\n.value-effect-tag.value-root{color:#d97745;border-color:#993300;background:#54220d}\n.value-effect-tag.value-blind{color:#fff;border-color:#888;background:#555}\n.value-effect-tag.value-silent{color:#f29cff;border-color:#f29cff;background:#48234d}\n.value-effect-tag.value-gel{color:#4ad5ff;border-color:#4ad5ff;background:#183c49}\n#current-effects.clear-selecting [data-clear-effect]{cursor:pointer;outline:1px dashed #e6c45c;outline-offset:2px}\n#current-effects.clear-selecting [data-clear-effect]:hover{filter:brightness(1.3);transform:translateY(-1px)}\n
+
+/* Current effects use the same accent colors as their Effect Tracker controls. */
+.value-effect-tag.value-stunt{color:#FFCC00;border-color:#b38d00;background:#594900}
+.value-effect-tag.value-root{color:#d97745;border-color:#993300;background:#54220d}
+.value-effect-tag.value-blind{color:#fff;border-color:#888;background:#555}
+.value-effect-tag.value-silent{color:#f29cff;border-color:#f29cff;background:#48234d}
+.value-effect-tag.value-gel{color:#4ad5ff;border-color:#4ad5ff;background:#183c49}
+#current-effects.clear-selecting [data-clear-effect]{cursor:pointer;outline:1px dashed #e6c45c;outline-offset:2px}
+#current-effects.clear-selecting [data-clear-effect]:hover{filter:brightness(1.3);transform:translateY(-1px)}
