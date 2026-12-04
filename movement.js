@@ -60,7 +60,6 @@ export async function setupMovementTool() {
       label: "Move & Measure",
       filter: { activeTools: [TOOL_ID] }
     }],
-    preventDrag: { dragging: true },
     onActivate() {
       updatePanel(true, "Movement mode active — drag a character token on the map.");
     },
