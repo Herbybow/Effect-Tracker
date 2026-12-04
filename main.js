@@ -1,4 +1,5 @@
 import OBR, { buildImage, buildLabel } from "@owlbear-rodeo/sdk";
+import { setupMovementTool } from "./movement.js";
 const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
@@ -368,7 +369,7 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=Array.isArray(v)?v:(v&&typeof v==="object"?[v]:[]);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
- else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);}
+ else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);await setupMovementTool();}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
   try{
