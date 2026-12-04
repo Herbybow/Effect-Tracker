@@ -55,8 +55,10 @@ async function refreshAssignedCharacter() {
   if (active) setStatus(readyMessage());
 }
 
-async function worldPosition(viewportPosition) {
-  return OBR.viewport.inverseTransformPoint(viewportPosition);
+function worldPosition(viewportPosition) {
+  // ToolEvent.pointerPosition is already in Owlbear's viewport/scene coordinate
+  // space. Do not inverse-transform it again (that doubles/scales the drag).
+  return viewportPosition;
 }
 
 async function beginCharacterDrag(event) {
@@ -116,7 +118,7 @@ async function moveCharacter(event) {
       x: pointer.x + pointerOffset.x,
       y: pointer.y + pointerOffset.y
     };
-    const position = await OBR.scene.grid.snapPosition(unsnapped);
+    const position = await OBR.scene.grid.snapPosition(unsnapped, 1);
     if (session !== dragSession || request !== moveRequest || !interaction) return;
 
     const [dispatch] = interaction;
@@ -141,13 +143,22 @@ async function finishCharacterDrag(cancelled = false) {
   const currentInteraction = interaction;
   interaction = null;
   moveRequest++;
-  const [, stop] = currentInteraction;
-  stop();
+  const [update, stop] = currentInteraction;
 
   const session = dragSession;
   const finalPosition = latestPosition;
+  const characterId = assignedCharacterId;
   if (dragStartPosition && finalPosition) {
     try {
+      // Apply one last interaction update, then commit the final position to
+      // the scene so it persists after the high-frequency interaction ends.
+      update(draft => {
+        draft[0].position = finalPosition;
+      });
+      stop();
+      await OBR.scene.items.updateItems([characterId], items => {
+        if (items[0]) items[0].position = finalPosition;
+      });
       const distance = await OBR.scene.grid.getDistance(dragStartPosition, finalPosition);
       if (session === dragSession) {
         const value = Number(distance);
@@ -155,8 +166,11 @@ async function finishCharacterDrag(cancelled = false) {
         if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
       }
     } catch (error) {
-      console.error("Could not finalise movement distance:", error);
+      console.error("Could not finalise movement:", error);
+      setStatus("Could not save final position: " + (error?.message || String(error)));
     }
+  } else {
+    stop();
   }
 
   dragStartPosition = null;
