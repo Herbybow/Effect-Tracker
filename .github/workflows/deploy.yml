@@ -2,7 +2,7 @@ name: Build and deploy Effect Tracker
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "movement-prototype"]
   workflow_dispatch:
 
 permissions:
@@ -18,19 +18,33 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out stable site source
         uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check out movement prototype source
+        uses: actions/checkout@v4
+        with:
+          ref: movement-prototype
+          path: prototype-source
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install
-      - name: Build Effect Tracker and Initiative + Bleed Tracker
-        run: npm run build
+      - name: Build stable Effect Tracker and Initiative
+        run: |
+          npm install
+          npm run build
+      - name: Build movement prototype
+        working-directory: prototype-source
+        run: |
+          npm install
+          npm run build
+      - name: Add prototype under /prototype
+        run: mkdir -p dist/prototype && cp -R prototype-source/dist/. dist/prototype/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload built site
+      - name: Upload combined site
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
