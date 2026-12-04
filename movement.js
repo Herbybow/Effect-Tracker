@@ -110,7 +110,7 @@ async function initializeMovementTool() {
       icons: [{
         icon: "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
         label: "Effect Tracker Movement"
-      }]
+      }],
       defaultMode: MODE_ID
     });
 
