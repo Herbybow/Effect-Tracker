@@ -529,15 +529,4 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 .stat-score-affected{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 
 
-/* Movement prototype panel, placed immediately below Current. */
-.movement-panel{display:flex;flex-direction:column;gap:10px}
-.movement-readout{display:flex;align-items:baseline;gap:8px;min-height:42px}
-.movement-distance{font-size:30px;font-weight:700;line-height:1;color:#f2edf5;font-variant-numeric:tabular-nums}
-.movement-unit{font-size:13px;color:#b9b1c2}
-.movement-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.movement-controls button{min-width:132px}
-.movement-controls button:disabled{opacity:.55;cursor:not-allowed}
-.movement-status{font-size:12px;color:#aaa1b2}
 
-.movement-panel.movement-active{border-color:#8c76ad;box-shadow:0 0 0 1px #8c76ad inset}
-.movement-panel.movement-active #start-movement{background:#5b3e78;border-color:#a88bc6}
