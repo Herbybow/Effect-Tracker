@@ -1,4 +1,5 @@
 name: Build and deploy Effect Tracker
+# Also publish the isolated movement prototype from its dedicated branch.
 
 on:
   push:
