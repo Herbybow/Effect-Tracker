@@ -9,6 +9,7 @@ let initializing = false;
 let active = false;
 let previousTool = null;
 let dragStartPointer = null;
+let lastPointerPosition = null;
 let dragStartItemPosition = null;
 let dragItemId = null;
 let interactionUpdate = null;
@@ -68,7 +69,8 @@ async function beginCharacterDrag(event) {
     return;
   }
 
-  dragStartPointer = { ...event.pointerPosition };
+  dragStartPointer = await OBR.viewport.inverseTransformPoint(event.pointerPosition);
+  lastPointerPosition = { ...dragStartPointer };
   dragItemId = target.id;
   distanceRequest++;
   const output = document.getElementById("movement-distance");
@@ -91,9 +93,11 @@ async function beginCharacterDrag(event) {
   }
 }
 
-function moveCharacterToPointer(position) {
+async function moveCharacterToPointer(viewportPosition) {
   if (!interactionUpdate || !dragStartPointer || !dragStartItemPosition) return;
 
+  const position = await OBR.viewport.inverseTransformPoint(viewportPosition);
+  lastPointerPosition = { ...position };
   const dx = position.x - dragStartPointer.x;
   const dy = position.y - dragStartPointer.y;
   interactionState = interactionUpdate((draft) => {
@@ -106,6 +110,7 @@ function moveCharacterToPointer(position) {
 
 function clearDragState() {
   dragStartPointer = null;
+  lastPointerPosition = null;
   dragStartItemPosition = null;
   dragItemId = null;
   interactionUpdate = null;
@@ -114,11 +119,14 @@ function clearDragState() {
   distanceRequest++;
 }
 
-async function finishCharacterDrag(position, cancelled = false) {
+async function finishCharacterDrag(viewportPosition, cancelled = false) {
   if (!dragStartPointer) return;
 
-  moveCharacterToPointer(position);
-  await updateDistance(position);
+  if (viewportPosition) {
+    await moveCharacterToPointer(viewportPosition);
+    const finalPointer = await OBR.viewport.inverseTransformPoint(viewportPosition);
+    await updateDistance(finalPointer);
+  }
 
   const itemId = dragItemId;
   const finalPosition = interactionState?.position
@@ -158,7 +166,7 @@ async function initializeMovementTool() {
         updatePanel(true, "Movement active — drag a character token on the map.");
       },
       onDeactivate() {
-        if (dragStartPointer) void finishCharacterDrag(dragStartPointer, true);
+        if (dragStartPointer) void finishCharacterDrag(null, true);
         updatePanel(false, "Movement mode inactive.");
       },
       onToolDragStart(_, event) {
@@ -166,8 +174,7 @@ async function initializeMovementTool() {
       },
       onToolDragMove(_, event) {
         if (!dragStartPointer) return;
-        moveCharacterToPointer(event.pointerPosition);
-        void updateDistance(event.pointerPosition);
+        void moveCharacterToPointer(event.pointerPosition).then(() => updateDistance(lastPointerPosition));
       },
       onToolDragEnd(_, event) {
         void finishCharacterDrag(event.pointerPosition);
@@ -241,9 +248,10 @@ export async function setupMovementTool() {
         const restoreTool = previous?.toolId && previous.toolId !== TOOL_ID
           ? previous.toolId
           : POINTER_TOOL_ID;
-        await OBR.tool.activateTool(restoreTool);
         if (previous?.toolId === restoreTool && previous?.modeId) {
           await OBR.tool.activateMode(restoreTool, previous.modeId);
+        } else {
+          await OBR.tool.activateMode(POINTER_TOOL_ID, POINTER_TOOL_ID);
         }
         updatePanel(false, "Movement stopped.");
         return;
@@ -255,7 +263,6 @@ export async function setupMovementTool() {
         modeId: await OBR.tool.getActiveToolMode()
       };
       setStatus("Switching to Effect Tracker Movement…");
-      await OBR.tool.activateTool(TOOL_ID);
       await OBR.tool.activateMode(TOOL_ID, MODE_ID);
       updatePanel(true, "Movement active — drag a character token on the map.");
     } catch (error) {
