@@ -152,10 +152,10 @@ function Tracker(){
     <Box className="initiative-effect-line initiative-fixed-row">
      {EFFECT_DEFS.filter(e=>["toucher","critique","resistance"].includes(e.type)).concat(VALUE_EFFECT_DEFS.filter(e=>e.type==="esquive")).map(e => {const value = e.type==="esquive" ? item.valueEffects.esquive : item.powerByEffect[e.type as EffectType]; const shown = !!value; return (<Box key={e.type} className="initiative-effect-cell initiative-fixed-cell" sx={{visibility:shown?"visible":"hidden"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{shown ? value : ""}</Typography></Box>);})}
     </Box>
-    {item.active&&<Box className="initiative-movement" aria-label={`Movement: ${item.movement} hexes crossed`}>
+    {item.active&&<Box className="initiative-total initiative-movement" aria-label={`Movement: ${item.movement} hexes crossed`}>
      {item.movement===0
-      ? <Typography component="span" className="initiative-movement-zero">0</Typography>
-      : <><img src={item.movement>=8?"https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg":"https://herbybow.github.io/Effect-Tracker/effects/Moove.svg"} alt="" /><Typography component="span" sx={{color:item.movement>=8?"#FF3300":item.movement===7?"#FFCC00":item.movement===6?"#CCCC33":item.movement===4?"#99CC66":"#66CC99"}}>{item.movement}</Typography></>}
+      ? <Typography component="span" className="initiative-movement-count movement-zero">0</Typography>
+      : <><img src={item.movement>=8?"https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg":"https://herbybow.github.io/Effect-Tracker/effects/Moove.svg"} alt="" /><Typography component="span" className={`initiative-movement-count ${item.movement>=8?"movement-eight":item.movement===7?"movement-seven":item.movement===6?"movement-six":item.movement===4?"movement-four":"movement-normal"}`}>{item.movement}</Typography></>}
     </Box>}
    </Box>)}
   </Box>
