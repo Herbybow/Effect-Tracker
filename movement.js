@@ -9,6 +9,7 @@ let active = false;
 let previousMode = null;
 let dragCharacterId = null;
 let dragStartPosition = null;
+let dragSession = 0;
 let distanceRequest = 0;
 
 const isCharacter = (item) =>
@@ -50,20 +51,19 @@ function beginCharacterDrag(event) {
 
   dragCharacterId = event.target.id;
   dragStartPosition = { ...event.target.position };
+  dragSession++;
   distanceRequest++;
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = "0";
   setStatus("Measuring " + (event.target.name || "character") + "…");
 }
 
-async function updateDistanceFromToken() {
-  if (!dragCharacterId || !dragStartPosition) return;
+async function updateDistanceFromPosition(position, session) {
+  if (!dragStartPosition || !position || session !== dragSession) return;
   const request = ++distanceRequest;
   try {
-    const [item] = await OBR.scene.items.getItems(candidate => candidate.id === dragCharacterId);
-    if (!item || request !== distanceRequest || !dragStartPosition) return;
-    const distance = await OBR.scene.grid.getDistance(dragStartPosition, item.position);
-    if (request !== distanceRequest) return;
+    const distance = await OBR.scene.grid.getDistance(dragStartPosition, position);
+    if (request !== distanceRequest || session !== dragSession) return;
     const value = Number(distance);
     const output = document.getElementById("movement-distance");
     if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
@@ -73,11 +73,28 @@ async function updateDistanceFromToken() {
   }
 }
 
+function updateDistanceFromItems(items) {
+  if (!dragCharacterId || !dragStartPosition) return;
+  const item = items.find(candidate => candidate.id === dragCharacterId);
+  if (item) void updateDistanceFromPosition(item.position, dragSession);
+}
+
+async function updateDistanceFromToken() {
+  if (!dragCharacterId || !dragStartPosition) return;
+  try {
+    const [item] = await OBR.scene.items.getItems(candidate => candidate.id === dragCharacterId);
+    if (item) await updateDistanceFromPosition(item.position, dragSession);
+  } catch (error) {
+    console.error("Could not read the moving character:", error);
+  }
+}
+
 async function finishCharacterDrag(cancelled = false) {
   if (!dragCharacterId) return;
   await updateDistanceFromToken();
   dragCharacterId = null;
   dragStartPosition = null;
+  dragSession++;
   distanceRequest++;
   setStatus(cancelled
     ? "Movement cancelled."
@@ -130,9 +147,7 @@ async function initializeMovementTool() {
       console.warn("Could not read the scene grid yet:", error);
     }
 
-    OBR.scene.items.onChange(() => {
-      if (dragCharacterId) void updateDistanceFromToken();
-    });
+    OBR.scene.items.onChange(items => updateDistanceFromItems(items));
 
     OBR.tool.onToolModeChange(modeId => {
       if (modeId !== MODE_ID && active) {
