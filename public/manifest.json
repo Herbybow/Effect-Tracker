@@ -1,15 +1,15 @@
 {
-  "name": "Fiche de Perso",
-  "version": "0.1.7",
+  "name": "Fiche de Perso — Movement Prototype",
+  "version": "0.1.7-prototype",
   "manifest_version": 1,
   "author": "Custom extension",
-  "description": "Character effects and horizontal initiative tracker for Owlbear Rodeo.",
+  "description": "Isolated preview of the Effect Tracker movement prototype.",
   "action": {
-    "title": "Fiche de Perso",
-    "icon": "https://herbybow.github.io/Effect-Tracker/Effects.svg",
-    "popover": "https://herbybow.github.io/Effect-Tracker/?rev=20261202-integrated-initiative",
+    "title": "Fiche de Perso (Prototype)",
+    "icon": "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg",
+    "popover": "https://herbybow.github.io/Effect-Tracker/prototype/",
     "height": 1350,
     "width": 325
   },
-  "icon": "https://herbybow.github.io/Effect-Tracker/Effects.svg"
+  "icon": "https://herbybow.github.io/Effect-Tracker/prototype/Effects.svg"
 }
