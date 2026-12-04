@@ -44,6 +44,7 @@ function updateUnit(gridType) {
 }
 
 function cumulativeMovementDistance(distance) {
+  const value = Number(distance);
   const travelled = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
   return movementAtDragStart + travelled;
 }
