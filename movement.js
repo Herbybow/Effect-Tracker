@@ -187,11 +187,9 @@ export async function setupMovementTool() {
       // Attach the custom mode to Owlbear's Pointer tool. This lets the sheet
       // activate it directly without requiring a separate toolbar tool click.
       await OBR.tool.activateMode(POINTER_TOOL_ID, MODE_ID);
-      const activeMode = await OBR.tool.getActiveToolMode();
-      if (activeMode !== MODE_ID) {
-        throw new Error("Owlbear did not activate the Movement mode.");
-      }
-      updatePanel(true, "Movement active — drag a character token on the map.");
+      // Do not block testing on getActiveToolMode(): Owlbear can resolve the
+      // activation request before its active-mode state is reflected to the SDK.
+      updatePanel(true, "Movement activation requested — try dragging a character token.");
     } catch (error) {
       console.error("Could not toggle Movement mode:", error);
       setStatus("Could not activate Movement: " + (error?.message || String(error)));
