@@ -1,6 +1,7 @@
 import OBR from "@owlbear-rodeo/sdk";
 
 const NS = "com.effect-tracker/data";
+const INIT_NS = "rodeo.owlbear.initiative-tracker/metadata";
 const TOOL_ID = "com.effect-tracker/movement-tool";
 const MODE_ID = "com.effect-tracker/movement-mode";
 
@@ -14,6 +15,7 @@ let pointerOffset = null;
 let dragSession = 0;
 let moveRequest = 0;
 let latestPosition = null;
+let lastInitiativeActive = null;
 
 function setStatus(message) {
   const status = document.getElementById("movement-status");
@@ -50,9 +52,15 @@ async function refreshAssignedCharacter() {
   latestPosition = null;
   dragSession++;
   moveRequest++;
+  const savedDistance = Math.max(0, Number(metadata?.[NS]?.movementByCharacter?.[nextId]) || 0);
   const output = document.getElementById("movement-distance");
-  if (output) output.textContent = "0";
-  if (active) setStatus(readyMessage());
+  if (output) output.textContent = String(savedDistance);
+  lastInitiativeActive = null;
+  if (nextId) {
+    const [character] = await OBR.scene.items.getItems(item => item.id === nextId);
+    lastInitiativeActive = character?.metadata?.[INIT_NS]?.active === true;
+  }
+  if (active) setStatus(savedDistance >= 8 ? "Distance Maximale" : readyMessage());
 }
 
 function worldPosition(viewportPosition) {
@@ -130,8 +138,10 @@ async function moveCharacter(event) {
     const distance = await OBR.scene.grid.getDistance(dragStartPosition, position);
     if (session !== dragSession || request !== moveRequest) return;
     const value = Number(distance);
+    const safeDistance = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
     const output = document.getElementById("movement-distance");
-    if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
+    if (output) output.textContent = String(safeDistance);
+    setStatus(safeDistance >= 8 ? "Distance Maximale" : "Moving…");
   } catch (error) {
     console.error("Could not move or measure the assigned character:", error);
     setStatus("Movement error: " + (error?.message || String(error)));
@@ -160,10 +170,12 @@ async function finishCharacterDrag(cancelled = false) {
         if (items[0]) items[0].position = finalPosition;
       });
       const distance = await OBR.scene.grid.getDistance(dragStartPosition, finalPosition);
+      const value = Number(distance);
+      const safeDistance = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
+      await saveMovementDistance(safeDistance);
       if (session === dragSession) {
-        const value = Number(distance);
         const output = document.getElementById("movement-distance");
-        if (output) output.textContent = Number.isFinite(value) ? String(Number(value.toFixed(2))) : "0";
+        if (output) output.textContent = String(safeDistance);
       }
     } catch (error) {
       console.error("Could not finalise movement:", error);
@@ -177,7 +189,46 @@ async function finishCharacterDrag(cancelled = false) {
   pointerOffset = null;
   latestPosition = null;
   dragSession++;
-  setStatus(cancelled ? "Movement cancelled." : "Movement complete. " + readyMessage());
+  const finalDistance = Number(document.getElementById("movement-distance")?.textContent) || 0;
+  setStatus(finalDistance >= 8 ? "Distance Maximale" : cancelled ? "Movement cancelled." : "Movement complete. " + readyMessage());
+}
+
+async function saveMovementDistance(distance) {
+  const metadata = await OBR.player.getMetadata();
+  const data = JSON.parse(JSON.stringify(metadata?.[NS] || {}));
+  data.movementByCharacter = { ...(data.movementByCharacter || {}), [assignedCharacterId]: distance };
+  await OBR.player.setMetadata({ [NS]: data });
+}
+
+async function resetMovementForTurn() {
+  if (!assignedCharacterId) return;
+  const metadata = await OBR.player.getMetadata();
+  const data = JSON.parse(JSON.stringify(metadata?.[NS] || {}));
+  data.movementByCharacter = { ...(data.movementByCharacter || {}), [assignedCharacterId]: 0 };
+  await OBR.player.setMetadata({ [NS]: data });
+  const output = document.getElementById("movement-distance");
+  if (output) output.textContent = "0";
+  setStatus(active ? "New turn — movement reset." : readyMessage());
+}
+
+async function handleInitiativeItemsChange(items) {
+  if (!assignedCharacterId) return;
+  const character = items.find(item => item.id === assignedCharacterId);
+  const isTurnActive = character?.metadata?.[INIT_NS]?.active === true;
+  if (lastInitiativeActive === null) {
+    lastInitiativeActive = isTurnActive;
+    return;
+  }
+  const turnJustStarted = !lastInitiativeActive && isTurnActive;
+  lastInitiativeActive = isTurnActive;
+  if (turnJustStarted) {
+    try {
+      await resetMovementForTurn();
+    } catch (error) {
+      console.error("Could not reset movement at the start of the turn:", error);
+      setStatus("Could not reset movement: " + (error?.message || String(error)));
+    }
+  }
 }
 
 async function initializeMovementTool() {
@@ -233,6 +284,11 @@ async function initializeMovementTool() {
     OBR.player.onChange(() => {
       void refreshAssignedCharacter().catch(error => {
         console.error("Could not refresh assigned character:", error);
+      });
+    });
+    OBR.scene.items.onChange(items => {
+      void handleInitiativeItemsChange(items).catch(error => {
+        console.error("Could not detect initiative turn changes:", error);
       });
     });
     OBR.tool.onToolChange(toolId => {
