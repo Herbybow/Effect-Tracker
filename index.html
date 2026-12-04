@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fiche de Perso</title>
-  <link rel="stylesheet" href="./style.css?rev=20261202-integrated-initiative" />
+  <link rel="stylesheet" href="./style.css?rev=20261204-movement-mode" />
 </head>
 <body>
   <main class="app">
@@ -110,10 +110,10 @@
       <div class="section-title"><h2>Movement</h2></div>
       <div class="movement-readout">
         <span class="movement-distance" id="movement-distance">0</span>
-        <span class="movement-unit">hexes crossed</span>
+        <span class="movement-unit" id="movement-unit">hexes crossed</span>
       </div>
       <div class="movement-controls">
-        <button id="start-movement" class="secondary" type="button" disabled title="Movement interaction is not connected yet">Start Movement</button>
+        <button id="start-movement" class="secondary" type="button" aria-pressed="false">Start Movement</button>
         <span id="movement-status" class="movement-status" role="status">Movement tool prototype — interaction setup is next.</span>
       </div>
     </section>
