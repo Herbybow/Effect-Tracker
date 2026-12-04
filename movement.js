@@ -15,6 +15,7 @@ let pointerOffset = null;
 let dragSession = 0;
 let moveRequest = 0;
 let latestPosition = null;
+let movementAtDragStart = 0;
 let lastInitiativeActive = null;
 
 function setStatus(message) {
@@ -50,6 +51,7 @@ async function refreshAssignedCharacter() {
   dragStartPosition = null;
   pointerOffset = null;
   latestPosition = null;
+  movementAtDragStart = 0;
   dragSession++;
   moveRequest++;
   const savedDistance = Math.max(0, Number(metadata?.[NS]?.movementByCharacter?.[nextId]) || 0);
@@ -97,6 +99,10 @@ async function beginCharacterDrag(event) {
     return;
   }
 
+  const playerMetadata = await OBR.player.getMetadata();
+  movementAtDragStart = Math.max(0, Number(playerMetadata?.[NS]?.movementByCharacter?.[assignedCharacterId]) || 0);
+  const movementOutput = document.getElementById("movement-distance");
+  if (movementOutput) movementOutput.textContent = String(movementAtDragStart);
   const pointer = await worldPosition(event.pointerPosition);
   dragStartPosition = { ...character.position };
   pointerOffset = {
@@ -138,7 +144,7 @@ async function moveCharacter(event) {
     const distance = await OBR.scene.grid.getDistance(dragStartPosition, position);
     if (session !== dragSession || request !== moveRequest) return;
     const value = Number(distance);
-    const safeDistance = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
+    const safeDistance = movementAtDragStart + (Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0);
     const output = document.getElementById("movement-distance");
     if (output) output.textContent = String(safeDistance);
     setStatus(safeDistance >= 8 ? "Distance Maximale" : "Moving…");
@@ -171,7 +177,7 @@ async function finishCharacterDrag(cancelled = false) {
       });
       const distance = await OBR.scene.grid.getDistance(dragStartPosition, finalPosition);
       const value = Number(distance);
-      const safeDistance = Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0;
+      const safeDistance = movementAtDragStart + (Number.isFinite(value) ? Math.max(0, Number(value.toFixed(2))) : 0);
       await saveMovementDistance(safeDistance);
       if (session === dragSession) {
         const output = document.getElementById("movement-distance");
@@ -188,6 +194,7 @@ async function finishCharacterDrag(cancelled = false) {
   dragStartPosition = null;
   pointerOffset = null;
   latestPosition = null;
+  movementAtDragStart = 0;
   dragSession++;
   const finalDistance = Number(document.getElementById("movement-distance")?.textContent) || 0;
   setStatus(finalDistance >= 8 ? "Distance Maximale" : cancelled ? "Movement cancelled." : "Movement complete. " + readyMessage());
@@ -208,6 +215,7 @@ async function resetMovementForTurn() {
   await OBR.player.setMetadata({ [NS]: data });
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = "0";
+  movementAtDragStart = 0;
   setStatus(active ? "New turn — movement reset." : readyMessage());
 }
 
