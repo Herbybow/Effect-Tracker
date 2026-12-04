@@ -25,7 +25,7 @@ type EffectType="bleed"|"poison"|"fire"|"regen"|"mark"|"horror"|"shield"|"touche
 type ValueEffectType="stunt"|"root"|"blind"|"silent"|"gel"|"esquive";
 const VALUE_EFFECT_DEFS:{type:ValueEffectType;icon:string;label:string}[]=[{type:"stunt",icon:"Stunt.svg",label:"Stunt"},{type:"root",icon:"Root.svg",label:"Root"},{type:"blind",icon:"Blind.svg",label:"Blind"},{type:"silent",icon:"Silent.svg",label:"Silent"},{type:"gel",icon:"Gel.svg",label:"Gel"},{type:"esquive",icon:"Esquive.svg",label:"Esquive"}];
 const EFFECT_DEFS:{type:EffectType;icon:string;label:string}[]=[{type:"bleed",icon:"Bleed.svg",label:"Bleed"},{type:"poison",icon:"Poison.svg",label:"Poison"},{type:"fire",icon:"Fire.svg",label:"Fire"},{type:"regen",icon:"Regen.svg",label:"Regen"},{type:"mark",icon:"Mark.svg",label:"Mark"},{type:"horror",icon:"Horror.svg",label:"Horror"},{type:"shield",icon:"Shield.svg",label:"Shield"},{type:"toucher",icon:"Toucher.svg",label:"Toucher"},{type:"critique",icon:"Critique.svg",label:"Critique"},{type:"resistance",icon:"Résistance.svg",label:"Résistance"}];
-type Entry={id:string;count:string;name:string;active:boolean;visible:boolean;imageUrl:string;ownerId:string;activeEffects:EffectType[];chargeCounts:Partial<Record<EffectType,number>>;powerByEffect:Partial<Record<EffectType,number>>;valueEffects:Partial<Record<ValueEffectType,number>>;turnDamageByEffect?:Partial<Record<EffectType,number>>;turnDamage?:number};
+type Entry={id:string;count:string;name:string;active:boolean;visible:boolean;imageUrl:string;ownerId:string;movement:number;activeEffects:EffectType[];chargeCounts:Partial<Record<EffectType,number>>;powerByEffect:Partial<Record<EffectType,number>>;valueEffects:Partial<Record<ValueEffectType,number>>;turnDamageByEffect?:Partial<Record<EffectType,number>>;turnDamage?:number};
 const valid=(v:any)=>v&&typeof v==="object"&&typeof v.count==="string"&&typeof v.active==="boolean";
 
 function Tracker(){
@@ -35,16 +35,27 @@ function Tracker(){
  useEffect(()=>{OBR.player.getRole().then(setRole);return OBR.player.onChange((p:Player)=>setRole(p.role));},[]);
  useEffect(()=>{const refreshPlayers=async(players:Player[])=>{const [localId,localColor]=await Promise.all([OBR.player.getId(),OBR.player.getColor()]);setPlayerColors({...Object.fromEntries(players.map(p=>[p.id,p.color])),[localId]:localColor});};OBR.party.getPlayers().then(refreshPlayers);const offParty=OBR.party.onChange(refreshPlayers);const offPlayer=OBR.player.onChange(async(player:Player)=>{setPlayerColors(old=>({...old,[player.id]:player.color}));});return ()=>{offParty();offPlayer();};},[]);
  useEffect(()=>{
-  const refresh=(sceneItems:Item[])=>setItems(sceneItems.filter(isImage).flatMap(item=>{
-   const m=item.metadata[INIT]; if(!valid(m))return [];
-   const effectData=item.metadata[EFFECTS_NS]?.effects||{};
-   const chargeCounts:Partial<Record<EffectType,number>>={},powerByEffect:Partial<Record<EffectType,number>>={};const activeEffects=EFFECT_DEFS.filter(e=>{const raw=effectData[e.type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const charges=list.reduce((sum:number,b:any)=>sum+Math.max(0,Number(b.charges)||0),0);const power=list.reduce((sum:number,b:any)=>sum+(Number.isFinite(Number(b.power))?Number(b.power):(Number(b.damage)||0)),0);if(charges>0)chargeCounts[e.type]=charges;if(charges>0)powerByEffect[e.type]=power;return charges>0;}).map(e=>e.type);
-   const saved= m.turnDamageByEffect&&typeof m.turnDamageByEffect==="object"?m.turnDamageByEffect:undefined;
-   const valueEffects:Partial<Record<ValueEffectType,number>>={};
-   for(const e of VALUE_EFFECT_DEFS){const value=Math.max(0,Math.min(9,Number(effectData[e.type])||0));if(value>0)valueEffects[e.type]=value;}
-   return [{id:item.id,count:m.count,name:item.text.plainText||item.name,active:m.active,visible:item.visible,imageUrl:item.image.url,ownerId:item.createdUserId,activeEffects,chargeCounts,powerByEffect,valueEffects,turnDamageByEffect:saved,turnDamage:typeof m.turnDamage==="number"?m.turnDamage:undefined}];
-  }));
-  OBR.scene.items.getItems().then(refresh); return OBR.scene.items.onChange(refresh);
+  let mounted=true;
+  const refresh=async(sceneItems:Item[])=>{
+   const playerMetadata=await OBR.player.getMetadata();
+   const movementByCharacter=playerMetadata?.[EFFECTS_NS]?.movementByCharacter||{};
+   const nextItems=sceneItems.filter(isImage).flatMap(item=>{
+    const m=item.metadata[INIT]; if(!valid(m))return [];
+    const effectData=item.metadata[EFFECTS_NS]?.effects||{};
+    const chargeCounts:Partial<Record<EffectType,number>>={},powerByEffect:Partial<Record<EffectType,number>>={};const activeEffects=EFFECT_DEFS.filter(e=>{const raw=effectData[e.type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const charges=list.reduce((sum:number,b:any)=>sum+Math.max(0,Number(b.charges)||0),0);const power=list.reduce((sum:number,b:any)=>sum+(Number.isFinite(Number(b.power))?Number(b.power):(Number(b.damage)||0)),0);if(charges>0)chargeCounts[e.type]=charges;if(charges>0)powerByEffect[e.type]=power;return charges>0;}).map(e=>e.type);
+    const saved= m.turnDamageByEffect&&typeof m.turnDamageByEffect==="object"?m.turnDamageByEffect:undefined;
+    const valueEffects:Partial<Record<ValueEffectType,number>>={};
+    for(const e of VALUE_EFFECT_DEFS){const value=Math.max(0,Math.min(9,Number(effectData[e.type])||0));if(value>0)valueEffects[e.type]=value;}
+    const movement=Math.max(0,Number(movementByCharacter[item.id])||0);
+    return [{id:item.id,count:m.count,name:item.text.plainText||item.name,active:m.active,visible:item.visible,imageUrl:item.image.url,ownerId:item.createdUserId,movement,activeEffects,chargeCounts,powerByEffect,valueEffects,turnDamageByEffect:saved,turnDamage:typeof m.turnDamage==="number"?m.turnDamage:undefined}];
+   });
+   if(mounted)setItems(nextItems);
+  };
+  const refreshScene=()=>{void OBR.scene.items.getItems().then(items=>refresh(items));};
+  void OBR.scene.items.getItems().then(items=>refresh(items));
+  const offScene=OBR.scene.items.onChange(items=>void refresh(items));
+  const offPlayer=OBR.player.onChange(()=>refreshScene());
+  return ()=>{mounted=false;offScene();offPlayer();};
  },[]);
 
  async function nextTurn(){
@@ -141,6 +152,11 @@ function Tracker(){
     <Box className="initiative-effect-line initiative-fixed-row">
      {EFFECT_DEFS.filter(e=>["toucher","critique","resistance"].includes(e.type)).concat(VALUE_EFFECT_DEFS.filter(e=>e.type==="esquive")).map(e => {const value = e.type==="esquive" ? item.valueEffects.esquive : item.powerByEffect[e.type as EffectType]; const shown = !!value; return (<Box key={e.type} className="initiative-effect-cell initiative-fixed-cell" sx={{visibility:shown?"visible":"hidden"}}><img className={`initiative-effect-icon initiative-${e.type}`} src={`https://herbybow.github.io/Effect-Tracker/effects/${e.icon}`} alt={e.label}/><Typography component="span" className={`initiative-value initiative-${e.type}`}>{shown ? value : ""}</Typography></Box>);})}
     </Box>
+    {item.active&&<Box className="initiative-movement" aria-label={`Movement: ${item.movement} hexes crossed`}>
+     {item.movement===0
+      ? <Typography component="span" className="initiative-movement-zero">0</Typography>
+      : <><img src={item.movement>=8?"https://herbybow.github.io/Effect-Tracker/effects/Moove%20stop.svg":"https://herbybow.github.io/Effect-Tracker/effects/Moove.svg"} alt="" /><Typography component="span" sx={{color:item.movement>=8?"#FF3300":item.movement===7?"#FFCC00":item.movement===6?"#CCCC33":item.movement===4?"#99CC66":"#66CC99"}}>{item.movement}</Typography></>}
+    </Box>}
    </Box>)}
   </Box>
  </Stack>;
