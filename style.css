@@ -37,6 +37,9 @@
 .effect-tag.effect-bleed{background:#512531;color:#ffd8df;border-color:#874052}
 .effect-tag.effect-poison{background:#203d2b;color:#d6ffdf;border-color:#3f8752}
 .effect-tag.effect-fire{background:#4a2b19;color:#ffe0c2;border-color:#a85c2b}
+.effect-tag.effect-toucher{background:#14212a;color:#3399CC;border-color:#3399CC}
+.effect-tag.effect-critique{background:#262315;color:#CCCC99;border-color:#CCCC99}
+.effect-tag.effect-resistance{background:#2b1c19;color:#CC6666;border-color:#CC6666}
 .effect-bleed .tiers button{background:#302b35;border-color:#874052}
 .effect-poison .tiers button{background:#203d2b;border-color:#3f8752;color:#e0ffe6}
 .effect-fire .tiers button{background:#4a2b19;border-color:#a85c2b;color:#ffe8d4}
