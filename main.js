@@ -68,7 +68,7 @@ function render(){
 }
 
 
-const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critique:0,drame:0,resistance:0,armure:0,lucidite:0,espoir:[false,false,false,false,false,false],deathdoor:[false,false,false,false,false,false]};
+const DEFAULT_STATS={lifeMax:10,life:10,mentalMax:10,mental:10,toucher:0,critique:0,drame:0,resistance:0,armure:0,lucidite:0,esquive:Array(12).fill(false),espoir:[false,false,false,false,false,false],deathdoor:[false,false,false,false,false,false]};
 function statsOf(item){
  const raw=item?.metadata?.[NS]?.stats||{},out={...DEFAULT_STATS,...raw};
  const groups=["base","equipment","conditions","food"],keys=["lifeMax","mentalMax","toucher","critique","drame","resistance","armure","lucidite"];
@@ -77,10 +77,10 @@ function statsOf(item){
  for(const group of groups){out.statSources[group]=out.statSources[group]||{};for(const key of keys){const fallback=group==="base"?(raw[key]!==undefined&&Number.isFinite(Number(raw[key]))?Number(raw[key]):baseDefaults[key]):0;out.statSources[group][key]=Number.isFinite(Number(out.statSources[group][key]))?Number(out.statSources[group][key]):fallback;}}
  for(const key of keys){const total=groups.reduce((sum,g)=>sum+Number(out.statSources[g][key]||0),0);out[key]=key==="lifeMax"||key==="mentalMax"?Math.max(1,Math.min(999,total||10)):total;}
  for(const key of ["life","mental"])out[key]=Number.isFinite(Number(raw[key]))?Number(raw[key]):out[key==="life"?"lifeMax":"mentalMax"];
- for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);
+ for(const key of ["espoir","deathdoor"])out[key]=Array.from({length:6},(_,i)=>!!raw[key]?.[i]);\n out.esquive=Array.from({length:12},(_,i)=>!!raw.esquive?.[i]);
  out.life=Math.max(-out.lifeMax,Math.min(out.lifeMax,out.life));out.mental=Math.max(-out.mentalMax,Math.min(out.mentalMax,out.mental));return out;
 }
-function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
+function statIcon(file,alt){const key=file==="Vie.svg"?"life":file==="Vie Negative.svg"?"life-negative":file==="Mental.svg"?"mental":file==="Mental Negative.svg"?"mental-negative":({"Toucher.svg":"toucher","Drame.svg":"drame","Critique.svg":"critique","Résistance.svg":"resistance","Armure.svg":"armure","Lucidité.svg":"lucidite","Hope.svg":"espoir","Deathdoor.svg":"deathdoor","Esquive.svg":"esquive"}[file]||"");return '<img class="stats-icon" data-stat-help="'+key+'" src="./effects/'+file+'" alt="'+alt+'">';}
 function statBarMarkup(key,max,value){
  const positive=Math.max(0,value),negativePosition=Math.max(0,max+Math.min(0,value));
  const fill=key==="life"?"#e34b58":"#a66be8",negativeFill=key==="life"?"#79502f":"#633b91";
@@ -107,7 +107,7 @@ function renderStats(item){
  panel.hidden=!item||item.id!==activeId;
  if(panel.hidden)return;
  const s=statsOf(item),touchMod=currentModifier(item,"toucher"),critMod=currentModifier(item,"critique"),resMod=currentModifier(item,"resistance"),drameMod=currentModifier(item,"drame");
- const checks=key=>{const checkedFile=key==="espoir"?"Hope check.svg":"Deathdoor Check.svg",uncheckedFile=key==="espoir"?"Hope uncheck.svg":"Deathdoor Uncheck.svg";return '<div class="stat-checks">'+Array.from({length:6},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?'checked':'')+' aria-label="'+key+' '+(i+1)+'"><span><img src="./effects/'+(s[key][i]?checkedFile:uncheckedFile)+'" alt=""></span></label>').join('')+'</div>';};
+ const checks=key=>{const checkedFile=key==="espoir"?"Hope check.svg":key==="deathdoor"?"Deathdoor Check.svg":"Esquive check.svg",uncheckedFile=key==="espoir"?"Hope uncheck.svg":key==="deathdoor"?"Deathdoor Uncheck.svg":"Esquive uncheck.svg",slots=key==="esquive"&&s.esquive.slice(0,6).every(Boolean)?12:6;return '<div class="stat-checks">'+Array.from({length:slots},(_,i)=>'<label class="stat-check"><input type="checkbox" data-stat-check="'+key+'" value="'+i+'" '+(s[key][i]?"checked":"")+' aria-label="'+key+' '+(i+1)+'"><span><img src="./effects/'+(s[key][i]?checkedFile:uncheckedFile)+'" alt=""></span></label>').join('')+'</div>';};
  content.innerHTML=
  '<div class="stats-row stats-life">'+statBarMarkup("life",s.lifeMax,s.life)+'</div>'+
  '<div class="stats-row stats-mental">'+statBarMarkup("mental",s.mentalMax,s.mental)+'</div>'+
@@ -121,7 +121,7 @@ function renderStats(item){
  ((s.armure!==0||s.lucidite!==0)?'<div class="stats-row stat-score-row stats-armor-lucidite">'+
  (s.armure!==0?'<span class="stat-base"></span>'+statIcon("Armure.svg","Armure")+'<strong class="stat-score">'+s.armure+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+
  (s.lucidite!==0?'<span class="stat-base"></span>'+statIcon("Lucidité.svg","Lucidité")+'<strong class="stat-score">'+s.lucidite+'</strong>':'<span class="stat-base"></span><span></span><strong></strong>')+'</div>':'')+
- '<div class="stats-row stats-check-row">'+statIcon("Hope.svg","Espoir")+checks("espoir")+'</div>'+
+ '<div class="stats-row stats-check-row">'+statIcon("Esquive.svg","Esquive")+checks("esquive")+'</div>'+\n '<div class="stats-row stats-check-row">'+statIcon("Hope.svg","Espoir")+checks("espoir")+'</div>'+
  '<div class="stats-row stats-check-row">'+statIcon("Deathdoor.svg","Deathdoor")+checks("deathdoor")+'</div>';
 }
 
@@ -150,7 +150,7 @@ async function saveEditedStats(){
  for(const key of keys){const total=groups.reduce((sum,g)=>sum+next.statSources[g][key],0);next[key]=key==="lifeMax"||key==="mentalMax"?Math.max(1,Math.min(999,total||10)):total;}
  const previous=statsOf(item);next.life=previous.life;next.mental=previous.mental;
  next.life=Math.max(-next.lifeMax,Math.min(next.lifeMax,next.life));next.mental=Math.max(-next.mentalMax,Math.min(next.mentalMax,next.mental));
- for(const key of ["espoir","deathdoor"])next[key]=previous[key];
+ for(const key of ["espoir","deathdoor","esquive"])next[key]=previous[key];
  try{await update(item.id,d=>{d.stats=next;});closeStatsEditor();await refresh();}catch(e){console.error(e);notify("Could not save Stats: "+errorText(e));}
 }
 
