@@ -43,7 +43,8 @@ function render(){
  const fourthValues=values.filter(e=>e.type==="esquive");
  const hasCurrent=firstEffects.length||secondValues.length||thirdEffects.length||thirdValues.length||fourthEffects.length||fourthValues.length;
  current.className=hasCurrent?"current-list":"empty";if(clearMode&&hasCurrent)current.classList.add("clear-selecting");
- const actionButtons=document.querySelector(".action-buttons");actionButtons.hidden=!full;if(!full)clearMode=false;\n const clearButton=$("clear-effects");clearButton.textContent=clearMode?"Cancel":"Clear";clearButton.setAttribute("aria-pressed",String(clearMode));
+ const actionButtons=document.querySelector(".action-buttons");actionButtons.hidden=!full;if(!full)clearMode=false;
+ const clearButton=$("clear-effects");clearButton.textContent=clearMode?"Cancel":"Clear";clearButton.setAttribute("aria-pressed",String(clearMode));
  if(!item)current.textContent="Select and Assign a Character";
  else if(!hasCurrent)current.textContent="No Effect";
  else {
