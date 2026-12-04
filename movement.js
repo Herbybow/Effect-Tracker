@@ -1,18 +1,17 @@
 import OBR from "@owlbear-rodeo/sdk";
 
+const NS = "com.effect-tracker/data";
 const MODE_ID = "com.effect-tracker/movement-mode";
 const POINTER_TOOL_ID = "rodeo.owlbear.tools/pointer";
 
 let registered = false;
 let initializing = false;
 let active = false;
-let dragCharacterId = null;
+let assignedCharacterId = null;
 let dragStartPosition = null;
 let dragSession = 0;
 let distanceRequest = 0;
-
-const isCharacter = item =>
-  item?.layer === "CHARACTER" && item?.type === "IMAGE" && !item?.locked;
+let finishing = false;
 
 function setStatus(message) {
   const status = document.getElementById("movement-status");
@@ -21,9 +20,14 @@ function setStatus(message) {
 
 function updatePanel(isActive, message) {
   active = isActive;
-  const panel = document.getElementById("movement-panel");
-  panel?.classList.toggle("movement-active", isActive);
+  document.getElementById("movement-panel")?.classList.toggle("movement-active", isActive);
   setStatus(message);
+}
+
+function readyMessage() {
+  return assignedCharacterId
+    ? "Ready — drag your assigned character token on the map."
+    : "Assign a character in Effect Tracker to measure its movement.";
 }
 
 function updateUnit(gridType) {
@@ -34,27 +38,44 @@ function updateUnit(gridType) {
   else unit.textContent = "grid units";
 }
 
-function beginCharacterDrag(event) {
-  const target = event?.target;
-  if (!isCharacter(target)) {
-    dragCharacterId = null;
-    dragStartPosition = null;
-    setStatus(target
-      ? "The selected item is not an unlocked character token."
-      : "Pointer down received without a token target — checking Owlbear drag events…");
-    return;
-  }
-
-  dragCharacterId = target.id;
-  dragStartPosition = { ...target.position };
+async function refreshAssignedCharacter() {
+  const metadata = await OBR.player.getMetadata();
+  const nextId = metadata?.[NS]?.activeCharacterId || null;
+  if (nextId === assignedCharacterId) return;
+  assignedCharacterId = nextId;
+  dragStartPosition = null;
   dragSession++;
   distanceRequest++;
+  finishing = false;
   const output = document.getElementById("movement-distance");
   if (output) output.textContent = "0";
-  setStatus("Measuring " + (target.name || "character") + "…");
+  if (active) setStatus(readyMessage());
 }
 
-async function updateDistanceFromPosition(position, session) {
+async function beginAssignedDrag() {
+  if (!assignedCharacterId || finishing) return;
+  try {
+    const [character] = await OBR.scene.items.getItems(item => item.id === assignedCharacterId);
+    if (!character || character.layer !== "CHARACTER" || character.type !== "IMAGE" || character.locked) {
+      dragStartPosition = null;
+      setStatus(character
+        ? "Your assigned character is locked and cannot be moved."
+        : "Your assigned character is not on this scene.");
+      return;
+    }
+    dragStartPosition = { ...character.position };
+    dragSession++;
+    distanceRequest++;
+    const output = document.getElementById("movement-distance");
+    if (output) output.textContent = "0";
+    setStatus("Measuring " + (character.name || "your assigned character") + "…");
+  } catch (error) {
+    console.error("Could not read the assigned character:", error);
+    setStatus("Could not track your assigned character: " + (error?.message || String(error)));
+  }
+}
+
+async function updateDistance(position, session = dragSession) {
   if (!dragStartPosition || !position || session !== dragSession) return;
   const request = ++distanceRequest;
   try {
@@ -69,37 +90,39 @@ async function updateDistanceFromPosition(position, session) {
   }
 }
 
-function updateDistanceFromItems(items) {
-  if (!dragCharacterId || !dragStartPosition) return;
-  const item = items.find(candidate => candidate.id === dragCharacterId);
-  if (item) void updateDistanceFromPosition(item.position, dragSession);
+function updateFromSceneItems(items) {
+  if (!assignedCharacterId || !dragStartPosition) return;
+  const character = items.find(item => item.id === assignedCharacterId);
+  if (character) void updateDistance(character.position);
 }
 
-async function finishCharacterDrag(cancelled = false) {
-  if (!dragCharacterId) return;
-  const characterId = dragCharacterId;
-  const startPosition = dragStartPosition;
+async function finishAssignedDrag() {
+  if (!assignedCharacterId || !dragStartPosition || finishing) return;
+  finishing = true;
+  const characterId = assignedCharacterId;
   const session = dragSession;
   try {
-    const [item] = await OBR.scene.items.getItems(candidate => candidate.id === characterId);
-    if (item) await updateDistanceFromPosition(item.position, session);
+    const [character] = await OBR.scene.items.getItems(item => item.id === characterId);
+    if (character && session === dragSession) await updateDistance(character.position, session);
   } catch (error) {
     console.error("Could not read the final character position:", error);
   }
-  if (session !== dragSession) return;
-  dragCharacterId = null;
+  if (session !== dragSession) {
+    finishing = false;
+    return;
+  }
   dragStartPosition = null;
   dragSession++;
   distanceRequest++;
-  setStatus(cancelled
-    ? "Movement cancelled."
-    : "Movement measured. Drag another character to measure its movement.");
+  finishing = false;
+  setStatus("Movement measured. " + readyMessage());
 }
 
-async function initializeMovementTool() {
+async function initializeMovementMode() {
   if (registered || initializing) return;
   initializing = true;
   try {
+    await refreshAssignedCharacter();
     await OBR.tool.createMode({
       id: MODE_ID,
       icons: [{
@@ -107,66 +130,58 @@ async function initializeMovementTool() {
         label: "Movement tracking",
         filter: { activeTools: [POINTER_TOOL_ID] }
       }],
-      // Keep Owlbear's native pointer drag and grid snapping. This mode only
-      // observes the selected token's position; it never moves the token.
+      // Owlbear handles the actual token movement and grid snapping.
+      // Effect Tracker observes only its assigned character's position.
       preventDrag: { dragging: true },
       onActivate() {
-        updatePanel(true, "Ready — drag any unlocked character token on the map.");
+        updatePanel(true, readyMessage());
       },
       onDeactivate() {
-        dragCharacterId = null;
         dragStartPosition = null;
         dragSession++;
         distanceRequest++;
+        finishing = false;
         updatePanel(false, "Movement tracking paused while another tool is active.");
       },
-      onToolDown(_, event) {
-        beginCharacterDrag(event);
+      onToolDown() {
+        void beginAssignedDrag();
       },
-      onToolDragStart(_, event) {
-        // Some Owlbear interactions provide the target at drag start rather
-        // than pointer-down. This is a safe fallback for those events.
-        if (!dragCharacterId) beginCharacterDrag(event);
-      },
-      onToolDragMove() {
-        // Scene item updates provide the live token position.
+      onToolDragStart() {
+        if (!dragStartPosition) void beginAssignedDrag();
       },
       onToolUp() {
-        void finishCharacterDrag();
+        void finishAssignedDrag();
       },
       onToolDragEnd() {
-        void finishCharacterDrag();
+        void finishAssignedDrag();
       },
       onToolDragCancel() {
-        void finishCharacterDrag(true);
+        void finishAssignedDrag();
       }
     });
 
     registered = true;
-    try {
-      updateUnit(await OBR.scene.grid.getType());
-      OBR.scene.grid.onChange(grid => updateUnit(grid.type));
-    } catch (error) {
-      console.warn("Could not read the scene grid yet:", error);
-    }
-
-    OBR.scene.items.onChange(items => updateDistanceFromItems(items));
+    updateUnit(await OBR.scene.grid.getType());
+    OBR.scene.grid.onChange(grid => updateUnit(grid.type));
+    OBR.scene.items.onChange(items => updateFromSceneItems(items));
+    OBR.player.onChange(() => {
+      void refreshAssignedCharacter().catch(error => {
+        console.error("Could not refresh assigned character:", error);
+      });
+    });
     OBR.tool.onToolModeChange(modeId => {
-      if (modeId === MODE_ID) {
-        updatePanel(true, "Ready — drag any unlocked character token on the map.");
-      } else if (active) {
-        dragCharacterId = null;
+      if (modeId === MODE_ID) updatePanel(true, readyMessage());
+      else if (active) {
         dragStartPosition = null;
         dragSession++;
         distanceRequest++;
+        finishing = false;
         updatePanel(false, "Movement tracking paused while another tool is active.");
       }
     });
 
-    // Attach tracking to Owlbear's Pointer automatically. No separate
-    // toolbar selection or Start/Stop button is needed.
     await OBR.tool.activateMode(POINTER_TOOL_ID, MODE_ID);
-    updatePanel(true, "Ready — drag any unlocked character token on the map.");
+    updatePanel(true, readyMessage());
   } catch (error) {
     console.error("Could not initialize automatic movement tracking:", error);
     updatePanel(false, "Movement tracking unavailable: " + (error?.message || String(error)));
@@ -176,13 +191,11 @@ async function initializeMovementTool() {
 }
 
 export async function setupMovementTool() {
-  const panel = document.getElementById("movement-panel");
-  if (!panel) return;
+  if (!document.getElementById("movement-panel")) return;
   setStatus("Waiting for the Owlbear scene…");
-
   const sceneReady = await OBR.scene.isReady();
-  if (sceneReady) await initializeMovementTool();
+  if (sceneReady) await initializeMovementMode();
   else OBR.scene.onReadyChange(ready => {
-    if (ready) void initializeMovementTool();
+    if (ready) void initializeMovementMode();
   });
 }
