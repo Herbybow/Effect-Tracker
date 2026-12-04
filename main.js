@@ -1,4 +1,5 @@
 import OBR, { buildImage, buildLabel } from "@owlbear-rodeo/sdk";
+import { setupMovementTool } from "./movement.js";
 const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
@@ -7,11 +8,12 @@ let characters=[], activeId=null, selectedId=null, busy=false, queued=false, per
 const $=id=>document.getElementById(id);
 const isCharacter=item=>item?.layer==="CHARACTER"&&item?.type==="IMAGE";
 function errorText(error){if(error?.message)return error.message;if(typeof error==="string")return error;try{return JSON.stringify(error);}catch{return String(error);}}
+function effectList(value){return Array.isArray(value)?value:(value&&typeof value==="object"?[value]:[]);}
 function notify(message){const t=$("toast");if(!t)return;t.textContent=message;t.classList.add("show");window.setTimeout(()=>t.classList.remove("show"),2800);}
 function effectsOf(item){
  const effects=item?.metadata?.[NS]?.effects||{};
  return Object.entries(EFFECT_TYPES).flatMap(([type,config])=>{
-  const raw=effects[type];const list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);
+  const raw=effects[type],list=effectList(raw);
   return list.filter(b=>Number(b.charges)>0).map(b=>({id:b.id||"legacy",power:Number.isFinite(Number(b.power))?Number(b.power):(Number(b.damage)||1),charges:Math.max(0,Number(b.charges)||0),type,...config}));
  });
 }
@@ -90,10 +92,12 @@ function statBarMarkup(key,max,value){
  '</div>'+statIcon(value>0?(key==="life"?"Vie.svg":"Mental.svg"):(key==="life"?"Vie Negative.svg":"Mental Negative.svg"),key==="life"?"Vie":"Mental")+'<strong class="stat-current" id="'+key+'-value">'+value+'</strong>';
 }
 function currentModifier(item,type){
- const raw=item?.metadata?.[NS]?.effects?.[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);
+ const raw=item?.metadata?.[NS]?.effects?.[type],list=effectList(raw);
  const effectModifier=list.filter(effect=>Number(effect.charges)>0).reduce((total,effect)=>total+(Number(effect.power)||0),0);
  const values=valueEffectsOf(item).reduce((total,effect)=>total+(type==="toucher"?(effect.type==="blind"?-10*effect.value:effect.type==="gel"?-5*effect.value:0):type==="critique"&&effect.type==="gel"?-5*effect.value:0),0);
- return effectModifier+values;
+ const movement=Math.max(0,Number(personalData?.movementByCharacter?.[item?.id])||0);
+ const movementModifier=type==="toucher"?(movement===0?10:movement<=3?0:movement<=7?-(movement-3)*10:-40):0;
+ return effectModifier+values+movementModifier;
 }
 function formatAdjusted(base,modifier){return base+modifier;}
 function affectedClass(modifier){return modifier!==0?" stat-score-affected":"";}
@@ -326,9 +330,9 @@ async function migratePersonalEffects(){
  const byCharacter=personalData?.effectsByCharacter||{};
  for(const [id,entry] of Object.entries(byCharacter)){
   const old=entry?.effects?.bleed;if(!old)continue;
-  const incoming=(Array.isArray(old)?old:[old]).filter(b=>Number(b.charges)>0).map(b=>({...b,id:b.id||crypto.randomUUID()}));
+  const incoming=effectList(old).filter(b=>Number(b.charges)>0).map(b=>({...b,id:b.id||crypto.randomUUID()}));
   if(!incoming.length)continue;
-  await OBR.scene.items.updateItems([id],items=>{for(const item of items){const data=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));data.effects??={};const existing=data.effects.bleed,list=Array.isArray(existing)?existing:(existing?[existing]:[]),seen=new Set(list.map(b=>b.id).filter(Boolean));for(const b of incoming)if(!seen.has(b.id))list.push(b);data.effects.bleed=list;item.metadata={...item.metadata,[NS]:data};}});
+  await OBR.scene.items.updateItems([id],items=>{for(const item of items){const data=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));data.effects??={};const existing=data.effects.bleed,list=effectList(existing),seen=new Set(list.map(b=>b.id).filter(Boolean));for(const b of incoming)if(!seen.has(b.id))list.push(b);data.effects.bleed=list;item.metadata={...item.metadata,[NS]:data};}});
  }
  if(Object.keys(byCharacter).length){const clean={...personalData};delete clean.effectsByCharacter;await OBR.player.setMetadata({[NS]:clean});personalData=clean;}
 }
@@ -355,20 +359,20 @@ async function addToInitiative(id){
  try{await OBR.scene.items.updateItems([id],items=>{for(const sceneItem of items){if(sceneItem.metadata?.[INIT_NS]===undefined){sceneItem.metadata={...sceneItem.metadata,[INIT_NS]:{count:"0",active:false}};}}});notify(`${item.name||"Character"} added to Initiative.`);await refresh();}
  catch(e){console.error(e);notify(`Could not add to Initiative: ${errorText(e)}`);}
 }
-async function clearEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["bleed","poison","fire","regen","horror"]){const raw=d.effects[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}const gel=Math.max(0,Number(d.effects.gel)||0);if(gel>0){d.effects.gel=gel-1;changed=true;}});if(!changed){notify("No active effect charges to clear.");return;}notify("Consumed one charge from each active effect. No damage was dealt.");await refresh();}catch(e){console.error(e);notify(`Could not clear effects: ${errorText(e)}`);}}
+async function clearEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["bleed","poison","fire","regen","horror"]){const raw=d.effects[type],list=effectList(raw);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}const gel=Math.max(0,Number(d.effects.gel)||0);if(gel>0){d.effects.gel=gel-1;changed=true;}});if(!changed){notify("No active effect charges to clear.");return;}notify("Consumed one charge from each active effect. No damage was dealt.");await refresh();}catch(e){console.error(e);notify(`Could not clear effects: ${errorText(e)}`);}}
 async function setValueEffect(type,value){const item=active(),config=VALUE_EFFECTS[type];if(!item||!config)return;try{await update(item.id,d=>{d.effects[type]=value;});document.querySelectorAll(`.value-effect-column[data-effect="${type}"] button`).forEach(button=>button.classList.toggle("active",Number(button.dataset.value)===value&&value!==0));await refresh();}catch(e){console.error(e);notify(`Could not update ${config.label}: ${errorText(e)}`);}}
 async function applyModifier(type,charges){
  const input=$("modifier-"+type),raw=String(input?.value??"").trim(),value=Number(raw),item=active(),config=EFFECT_TYPES[type];
  if(!item){notify("Assign a character first.");return;}
  if(raw===""||!Number.isInteger(value)||value< -100||value>100){notify("Enter a whole number between -100 and 100 first.");return;}
- try{await update(item.id,d=>{d.effects??={};const list=Array.isArray(d.effects[type])?d.effects[type]:(d.effects[type]?[d.effects[type]]:[]);list.push({id:crypto.randomUUID(),power:value,charges,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>Number(b.charges)>0);});if(input)input.value="";await refresh();}
+ try{await update(item.id,d=>{d.effects??={};const list=effectList(d.effects[type]);list.push({id:crypto.randomUUID(),power:value,charges,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>Number(b.charges)>0);});if(input)input.value="";await refresh();}
  catch(e){console.error(e);notify("Could not apply "+config.label+": "+errorText(e));}
 }
-async function hitEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["stunt","gel","esquive"]){const value=Math.max(0,Number(d.effects[type])||0);if(value>0){d.effects[type]=Math.max(0,value-1);changed=true;}}for(const type of ["mark","shield"]){const raw=d.effects[type],list=Array.isArray(raw)?raw:(raw&&typeof raw==="object"?[raw]:[]);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}});if(!changed){notify("No Stunt, Gel, Mark or Shield to reduce.");return;}notify("Hit applied: Stunt/Gel power and Mark/Shield charges reduced by 1.");await refresh();}catch(e){console.error(e);notify(`Could not apply Hit: ${errorText(e)}`);}}
-async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=Array.isArray(v)?v:(v&&typeof v==="object"?[v]:[]);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
+async function hitEffects(){const item=active();if(!item){notify("Assign a character first.");return;}try{let changed=false;await update(item.id,d=>{d.effects??={};for(const type of ["stunt","gel","esquive"]){const value=Math.max(0,Number(d.effects[type])||0);if(value>0){d.effects[type]=Math.max(0,value-1);changed=true;}}for(const type of ["mark","shield"]){const raw=d.effects[type],list=effectList(raw);const remaining=list.map(b=>{const charges=Math.max(0,Number(b.charges)||0);if(charges>0)changed=true;return {...b,charges:Math.max(0,charges-1)};}).filter(b=>b.charges>0);if(remaining.length)d.effects[type]=remaining;else delete d.effects[type];}});if(!changed){notify("No Stunt, Gel, Mark or Shield to reduce.");return;}notify("Hit applied: Stunt/Gel power and Mark/Shield charges reduced by 1.");await refresh();}catch(e){console.error(e);notify(`Could not apply Hit: ${errorText(e)}`);}}
+async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
- else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);}
+ else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);void setupMovementTool().catch(error=>{console.error("Movement setup failed:",error);const status=document.getElementById("movement-status");if(status)status.textContent="Movement setup failed: "+(error?.message||String(error));});}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
   try{
@@ -430,7 +434,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll(".modifier-charge").forEach(button=>button.addEventListener("click",()=>void applyModifier(button.dataset.effect,Number(button.dataset.charges))));
  document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
- OBR.player.onChange(player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;render();}});
+ OBR.player.onChange(async player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;}try{const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};render();}catch(error){console.error("Could not refresh personal movement modifiers:",error);if(picked)render();}});
  OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(STATS_POPOVER_MODE&&active())await openStatsEditor();
  }catch(e){console.error(e);notify(`Startup error: ${errorText(e)}`);} })();});
 window.addEventListener("error",e=>{console.error("Effect Tracker script error:",e.message);});
