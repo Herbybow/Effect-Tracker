@@ -241,7 +241,7 @@ async function initializeMovementTool() {
     await OBR.tool.createMode({
       id: MODE_ID,
       icons: [{
-        icon: "https://herbybow.github.io/Effect-Tracker/Effects.svg",
+        icon: "https://herbybow.github.io/Effect-Tracker/effects/Moove.svg",
         label: "Move",
         filter: { activeTools: [TOOL_ID] }
       }],
