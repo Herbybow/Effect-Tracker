@@ -172,19 +172,40 @@ function renderResultComparison(){
 function installResultsDiagnostics(){
  const totalNode=document.querySelector("#results-window .result-line strong");
  if(!totalNode)return;
- const updateResult=metadata=>{
+ let lastRollCreated=null;
+ const focusAssignedCharacter=async()=>{
+  try{
+   const meta=await OBR.player.getMetadata();
+   const assignedId=meta?.[NS]?.activeCharacterId;
+   if(!assignedId)return;
+   const items=await OBR.scene.items.getItems(isCharacter);
+   const character=items.find(item=>item.id===assignedId);
+   if(!character)return;
+   await OBR.player.select([assignedId],true);
+   const bounds=await OBR.scene.items.getItemBounds([assignedId]);
+   const center=await OBR.viewport.transformPoint(bounds.center);
+   const width=await OBR.viewport.getWidth(),height=await OBR.viewport.getHeight();
+   const relative=await OBR.viewport.inverseTransformPoint({x:center.x-width/2,y:center.y-height/2});
+   const scale=await OBR.viewport.getScale();
+   await OBR.viewport.animateTo({scale,position:{x:-relative.x*scale,y:-relative.y*scale}});
+  }catch(error){console.error("Could not focus assigned character after dice roll:",error);}
+ };
+ const updateResult=(metadata,animate=false)=>{
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!match)return;
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
+  const isNew=!!roll.created&&roll.created!==lastRollCreated;
   latestRollTotal=total;
   totalNode.textContent=String(total);
   renderResultComparison();
+  if(animate&&isNew){lastRollCreated=roll.created;void focusAssignedCharacter();}
+  else if(roll.created)lastRollCreated=roll.created;
  };
- OBR.player.getMetadata().then(updateResult).catch(()=>{});
- OBR.player.onChange(player=>updateResult(player?.metadata));
+ OBR.player.getMetadata().then(meta=>updateResult(meta,false)).catch(()=>{});
+ OBR.player.onChange(player=>updateResult(player?.metadata,true));
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
