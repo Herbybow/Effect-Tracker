@@ -178,9 +178,11 @@ async function renderResultComparison(){
 }
 function installResultsDiagnostics(){
  const totalNode=document.querySelector("#results-window .result-line strong");
- if(!totalNode)return;
+ const unCompNode=document.getElementById("results-uncompared");
+ if(!totalNode||!unCompNode)return;
  let lastRollCreated=null;
- const focusAssignedCharacter=async()=>{
+ const seenRolls=new Set();
+ const focusCurrentTurnCharacter=async()=>{
   try{
    const character=await currentTurnCharacter();
    if(!character)return;
@@ -191,40 +193,9 @@ function installResultsDiagnostics(){
    const relative=await OBR.viewport.inverseTransformPoint({x:center.x-width/2,y:center.y-height/2});
    const scale=await OBR.viewport.getScale();
    await OBR.viewport.animateTo({scale,position:{x:-relative.x*scale,y:-relative.y*scale}});
-  }catch(error){console.error("Could not focus assigned character after dice roll:",error);}
+  }catch(error){console.error("Could not focus current Initiative character:",error);}
  };
- const updateResult=(metadata,animate=false)=>{
-  if(forgettingRoll)return;
-  const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
-  if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
-  const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
-  if(!match)return;
-  const total=Number(match[1]);
-  if(!Number.isFinite(total))return;
-  if(roll.created&&roll.created===ignoredRollCreated)return;
-  const isNew=!!roll.created&&roll.created!==lastRollCreated;
-  // Bones keeps the previous roll in player metadata. Ignore repeated notifications
-  // for that same roll, especially after Initiative advances and clears the display.
-  if(roll.created&&roll.created===lastRollCreated)return;
-  latestRollTotal=total;
-  totalNode.textContent=String(total);
-  if(isNew)lastRollCreated=roll.created;
-  const current=await currentTurnCharacter();
-  const isCurrentTurnPlayer=!!current&&!!roll.senderId&&roll.senderId===current.createdUserId;
-  if(!isCurrentTurnPlayer){
-   const outcomeNode=document.getElementById("results-outcome");
-   const thresholdsNode=document.getElementById("results-thresholds");
-   if(outcomeNode)outcomeNode.textContent="";
-   if(thresholdsNode)thresholdsNode.textContent="";
-   if(isNew&&animate) return;
-   return;
-  }
-  void renderResultComparison();
-  if(isNew&&animate)void focusAssignedCharacter();
- };
- let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
- let ignoredRollCreated=null,forgettingRoll=false;
- const clearDisplayedRoll=()=>{
+ const clearCompared=()=>{
   latestRollTotal=null;
   totalNode.textContent="—";
   const outcomeNode=document.getElementById("results-outcome");
@@ -232,21 +203,53 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
+ const addUncompared=(total,roll)=>{
+  const row=document.createElement("div");
+  row.className="uncompared-roll";
+  row.textContent=String(total);
+  row.dataset.sender=roll.senderName||roll.senderId||"";
+  unCompNode.prepend(row);
+  while(unCompNode.children.length>20)unCompNode.lastElementChild.remove();
+ };
+ const updateResult=async(metadata,animate=false)=>{
+  if(forgettingRoll)return;
+  const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
+  if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
+  const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
+  if(!match)return;
+  const total=Number(match[1]);
+  if(!Number.isFinite(total))return;
+  const rollKey=roll.created||roll.senderId+"|"+roll.rollHtml;
+  if(seenRolls.has(rollKey))return;
+  seenRolls.add(rollKey);
+  if(seenRolls.size>100)seenRolls.delete(seenRolls.values().next().value);
+  lastRollCreated=roll.created||lastRollCreated;
+  const current=await currentTurnCharacter();
+  const isCurrentTurnPlayer=!!current&&!!roll.senderId&&roll.senderId===current.createdUserId;
+  if(!isCurrentTurnPlayer){
+   addUncompared(total,roll);
+   return;
+  }
+  latestRollTotal=total;
+  totalNode.textContent=String(total);
+  void renderResultComparison();
+  if(animate)void focusCurrentTurnCharacter();
+ };
+ let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
+ let ignoredRollCreated=null,forgettingRoll=false;
  const checkTurnChange=async()=>{
   const character=await currentTurnCharacter();
   const nextId=character?.id||null;
   if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
   if(nextId===lastCurrentTurnId)return;
   lastCurrentTurnId=nextId;
-  // Forget the roll already stored by Bones! so it cannot repopulate Results.
   forgettingRoll=true;
-  clearDisplayedRoll();
+  clearCompared();
   try{
    const metadata=await OBR.player.getMetadata();
    const existing=metadata?.["com.battle-system.bones/metadata_logroll"];
-   if(existing?.created)ignoredRollCreated=existing.created;
-   if(existing?.created)lastRollCreated=existing.created;
-  }catch(error){console.error("Could not forget previous Bones roll:",error);}
+   if(existing?.created){ignoredRollCreated=existing.created;seenRolls.add(existing.created);}
+  }catch(error){console.error("Could not clear previous compared roll:",error);}
   finally{forgettingRoll=false;}
  };
  OBR.player.getMetadata().then(meta=>updateResult(meta,false)).catch(()=>{});
