@@ -154,9 +154,9 @@ function installResultsDiagnostics(){
    seen.add(fingerprint);
    const line=document.createElement("div");
    line.className="results-diagnostic-entry";
-   line.textContent=label+" · "+key+" · "+serialized.slice(0,240);
+   line.textContent=label+" · "+key+" · "+serialized.slice(0,1200);
    log.prepend(line);
-   while(log.children.length>6)log.lastElementChild.remove();
+   while(log.children.length>40)log.lastElementChild.remove();
   }
  };
  status.textContent="Surveillance active · player / party / room / scene";
@@ -460,6 +460,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  }));
  document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
  document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
+ const selectDiagnostics=document.getElementById("select-results-diagnostics");if(selectDiagnostics)selectDiagnostics.addEventListener("click",()=>{const output=document.getElementById("results-diagnostic-log");if(output){output.focus();output.select();}});
  $("edit-stats").addEventListener("click",openStatsEditor);
  $("cancel-stats").addEventListener("click",closeStatsEditor);
  $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))event.stopPropagation();});
