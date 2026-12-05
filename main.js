@@ -222,7 +222,7 @@ function installResultsDiagnostics(){
   row.append(sender,value);
   unCompNode.prepend(row);
   historyRows.unshift(row);
-  while(historyRows.length>50){
+  while(historyRows.length>5){
    const oldest=historyRows.pop();
    oldest.remove();
   }
