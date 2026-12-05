@@ -149,6 +149,8 @@ async function renderResultComparison(sceneItems=null){
  const refreshId=++comparisonRefresh;
  const outcomeNode=document.getElementById("results-outcome");
  const thresholdsNode=document.getElementById("results-thresholds");
+ const characterNode=document.getElementById("results-character");
+ const resultsWindow=document.getElementById("results-window");
  if(latestRollTotal===null)return;
  const item=await currentTurnCharacter(sceneItems);
  if(refreshId!==comparisonRefresh)return;
@@ -157,6 +159,7 @@ async function renderResultComparison(sceneItems=null){
   if(thresholdsNode)thresholdsNode.textContent="";
   return;
  }
+ if(characterNode)characterNode.textContent=item.name||"Personnage";
  const stats=statsOf(item);
  const critique=stats.critique+currentModifier(item,"critique");
  const toucher=stats.toucher+currentModifier(item,"toucher");
@@ -166,6 +169,7 @@ async function renderResultComparison(sceneItems=null){
  else if(latestRollTotal<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
  else if(latestRollTotal>=drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
  else outcome={key:"failure",label:"Échec",color:"#993333"};
+ if(resultsWindow)resultsWindow.dataset.outcome=outcome.key;
  if(outcomeNode){
   outcomeNode.replaceChildren();
   outcomeNode.dataset.outcome=outcome.key;
@@ -174,10 +178,10 @@ async function renderResultComparison(sceneItems=null){
   const label=document.createElement("strong");label.textContent=outcome.label;outcomeNode.append(label);
   if(outcome.detail){const detail=document.createElement("span");detail.textContent=outcome.detail+" ";outcomeNode.append(detail);const mental=document.createElement("img");mental.src="./effects/"+outcome.mental;mental.alt="Mental";mental.className="outcome-mental-icon";outcomeNode.append(mental);}
  }
- if(thresholdsNode)thresholdsNode.textContent="Critique ≤ "+critique+" · Toucher ≤ "+toucher+" · Drame ≥ "+drame;
+ if(thresholdsNode)thresholdsNode.textContent="";
 }
 function installResultsDiagnostics(){
- const totalNode=document.querySelector("#results-window .result-line strong");
+ const totalNode=document.getElementById("results-total");
  const unCompNode=document.getElementById("results-uncompared");
  if(!totalNode||!unCompNode)return;
  const seenRolls=new Set();
@@ -204,6 +208,10 @@ function installResultsDiagnostics(){
  const clearCompared=()=>{
   latestRollTotal=null;
   totalNode.textContent="—";
+  const characterNode=document.getElementById("results-character");
+  const resultsWindow=document.getElementById("results-window");
+  if(characterNode)characterNode.textContent="—";
+  if(resultsWindow)delete resultsWindow.dataset.outcome;
   const outcomeNode=document.getElementById("results-outcome");
   const thresholdsNode=document.getElementById("results-thresholds");
   if(outcomeNode)outcomeNode.textContent="";
@@ -219,7 +227,13 @@ function installResultsDiagnostics(){
   const value=document.createElement("strong");
   value.className="uncompared-value";
   value.textContent=String(total);
-  row.append(sender,value);
+  const die=document.createElement("span");
+  die.className="history-die";
+  die.textContent=" / [toucher emoji.svg]";
+  const total=document.createElement("span");
+  total.className="history-total";
+  total.append(value,die);
+  row.append(sender,total);
   unCompNode.prepend(row);
   historyRows.unshift(row);
   while(historyRows.length>5){
@@ -273,7 +287,7 @@ function installResultsDiagnostics(){
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
- try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:420,height:340,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+ try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:210,height:340,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
  catch(error){console.error(error);notify("Could not open Résultats: "+errorText(error));}
 }
 async function openStatsEditor(){
