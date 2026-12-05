@@ -171,7 +171,7 @@ function installResultsDiagnostics(){
   let outcome;
   if(total<=critique)outcome={key:"critique",label:"Réussite Critique",color:"#FFFF66",icon:"Critique.svg",detail:'Gagne et Octroie 4',mental:"Mental.svg"};
   else if(total<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
-  else if(total>=drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
+  else if(total>drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
   else outcome={key:"failure",label:"Échec",color:"#993333"};
   if(outcomeNode){
    outcomeNode.replaceChildren();
