@@ -140,6 +140,35 @@ const STATS_POPOVER_ID="com.effect-tracker/stats-editor";
 const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-editor")==="1";
 const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
+function installResultsDiagnostics(){
+ const status=document.getElementById("results-diagnostic-status"),log=document.getElementById("results-diagnostic-log");
+ if(!status||!log)return;
+ const seen=new Set();
+ const write=(label,metadata)=>{
+  if(!metadata||typeof metadata!=="object")return;
+  for(const [key,value] of Object.entries(metadata)){
+   if(!/rumble|battle-system|diceroll|chatlog/i.test(key))continue;
+   const serialized=JSON.stringify(value);
+   const fingerprint=label+"|"+key+"|"+serialized;
+   if(seen.has(fingerprint))continue;
+   seen.add(fingerprint);
+   const line=document.createElement("div");
+   line.className="results-diagnostic-entry";
+   line.textContent=label+" · "+key+" · "+serialized.slice(0,240);
+   log.prepend(line);
+   while(log.children.length>6)log.lastElementChild.remove();
+  }
+ };
+ status.textContent="Surveillance active · player / party / room / scene";
+ OBR.player.getMetadata().then(meta=>write("Moi",meta)).catch(()=>{});
+ OBR.player.onChange(player=>write("Moi",player?.metadata));
+ OBR.party.getPlayers().then(players=>players.forEach(player=>write(player.name||"Joueur",player.metadata))).catch(()=>{});
+ OBR.party.onChange(players=>players.forEach(player=>write(player.name||"Joueur",player.metadata)));
+ OBR.room.getMetadata().then(meta=>write("Room",meta)).catch(()=>{});
+ OBR.room.onMetadataChange(meta=>write("Room",meta));
+ OBR.scene.getMetadata().then(meta=>write("Scene",meta)).catch(()=>{});
+ OBR.scene.onMetadataChange(meta=>write("Scene",meta));
+}
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
  try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:300,height:180,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
@@ -393,7 +422,7 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
- else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;}
+ else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;installResultsDiagnostics();}
  else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);void setupMovementTool().catch(error=>{console.error("Movement setup failed:",error);const status=document.getElementById("movement-status");if(status)status.textContent="Movement setup failed: "+(error?.message||String(error));});}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
