@@ -141,16 +141,16 @@ const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-
 const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
 let comparisonRefresh=0;
-async function currentTurnCharacter(){
- const items=await OBR.scene.items.getItems(isCharacter);
+async function currentTurnCharacter(sceneItems=null){
+ const items=sceneItems||await OBR.scene.items.getItems(isCharacter);
  return items.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
 }
-async function renderResultComparison(){
+async function renderResultComparison(sceneItems=null){
  const refreshId=++comparisonRefresh;
  const outcomeNode=document.getElementById("results-outcome");
  const thresholdsNode=document.getElementById("results-thresholds");
  if(latestRollTotal===null)return;
- const item=await currentTurnCharacter();
+ const item=await currentTurnCharacter(sceneItems);
  if(refreshId!==comparisonRefresh)return;
  if(!item){
   if(outcomeNode)outcomeNode.textContent="Aucun personnage actif dans Initiative.";
@@ -180,11 +180,17 @@ function installResultsDiagnostics(){
  const totalNode=document.querySelector("#results-window .result-line strong");
  const unCompNode=document.getElementById("results-uncompared");
  if(!totalNode||!unCompNode)return;
- let lastRollCreated=null;
  const seenRolls=new Set();
- const focusCurrentTurnCharacter=async()=>{
+ const uncomparedRows=new Map();
+ let sceneItemsCache=null,sceneItemsPending=null;
+ const getSceneItems=async()=>{
+  if(sceneItemsCache)return sceneItemsCache;
+  if(!sceneItemsPending)sceneItemsPending=OBR.scene.items.getItems(isCharacter).then(items=>sceneItemsCache=items).finally(()=>{sceneItemsPending=null;});
+  return sceneItemsPending;
+ };
+ const focusCurrentTurnCharacter=async(sceneItems=null)=>{
   try{
-   const character=await currentTurnCharacter();
+   const character=await currentTurnCharacter(sceneItems);
    if(!character)return;
    await OBR.player.select([character.id],true);
    const bounds=await OBR.scene.items.getItemBounds([character.id]);
@@ -203,22 +209,28 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
- const addUncompared=async(total,roll,characterId)=>{
+ const addUncompared=(total,character,senderId)=>{
+  const playerKey=String(senderId||"unknown");
   const row=document.createElement("div");
   row.className="uncompared-roll";
-  const characters=await OBR.scene.items.getItems(isCharacter);
-  const character=characters.find(item=>item.id===characterId);
-  const name=character?.name||character?.text?.plainText||"Personnage non assigné";
+  row.dataset.player=playerKey;
+  row.dataset.character=character?.id||"";
   const sender=document.createElement("span");
   sender.className="uncompared-sender";
-  sender.textContent=name;
+  sender.textContent=character?.name||"Personnage non assigné";
   const value=document.createElement("strong");
   value.className="uncompared-value";
   value.textContent=String(total);
   row.append(sender,value);
-  row.dataset.character=characterId||"";
-  unCompNode.prepend(row);
-  while(unCompNode.children.length>20)unCompNode.lastElementChild.remove();
+  const previous=uncomparedRows.get(playerKey);
+  if(previous?.isConnected)previous.replaceWith(row);
+  else unCompNode.prepend(row);
+  uncomparedRows.set(playerKey,row);
+  while(unCompNode.children.length>20){
+   const oldest=unCompNode.lastElementChild;
+   uncomparedRows.delete(oldest.dataset.player);
+   oldest.remove();
+  }
  };
  const processPlayerRoll=(playerId,metadata,animate=false)=>{
   if(forgettingRoll)return;
@@ -235,16 +247,18 @@ function installResultsDiagnostics(){
   seenRolls.add(rollKey);
   if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
   void (async()=>{
-   const current=await currentTurnCharacter();
-   const isCurrentTurnPlayer=!!current&&!!assignedCharacterId&&assignedCharacterId===current.id;
+   const sceneItems=await getSceneItems();
+   const current=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
+   const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
+   const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
    if(!isCurrentTurnPlayer){
-    await addUncompared(total,roll,assignedCharacterId);
+    addUncompared(total,assignedCharacter,senderId);
     return;
    }
    latestRollTotal=total;
    totalNode.textContent=String(total);
-   void renderResultComparison();
-   if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter();
+   void renderResultComparison(sceneItems);
+   if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter(sceneItems);
   })();
  };
  const scanPartyRolls=async(animate=false)=>{
@@ -260,19 +274,17 @@ function installResultsDiagnostics(){
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
  let ignoredRollCreated=null,forgettingRoll=false;
  const checkTurnChange=async()=>{
-  const character=await currentTurnCharacter();
+  const sceneItems=await getSceneItems();
+  const character=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
   const nextId=character?.id||null;
   if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
   if(nextId===lastCurrentTurnId)return;
   lastCurrentTurnId=nextId;
   forgettingRoll=true;
   clearCompared();
-  try{
-   await scanPartyRolls(false);
-  }catch(error){console.error("Could not clear previous compared roll:",error);}
-  finally{forgettingRoll=false;}
+  forgettingRoll=false;
  };
- OBR.scene.items.onChange(()=>{turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
+ OBR.scene.items.onChange(()=>{sceneItemsCache=null;turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
  turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
 }
 async function openResultsPopover(){
