@@ -593,3 +593,8 @@ body.results-popover-mode .results-diagnostic-entry{font-size:11px;line-height:1
 
 body.results-popover-mode .results-select-button{margin-top:7px;padding:5px 9px;border:1px solid #625568;border-radius:5px;background:#393340;color:#f0e8f2;font-size:11px;cursor:pointer}
 body.results-popover-mode .results-select-button:hover{border-color:#76c9e8}
+
+body.results-popover-mode .results-outcome{display:flex;align-items:center;gap:7px;min-height:26px;margin-top:8px;font-size:13px;flex-wrap:wrap}
+body.results-popover-mode .results-outcome>img{width:20px;height:20px;object-fit:contain}
+body.results-popover-mode .results-outcome .outcome-mental-icon{width:17px;height:17px;vertical-align:middle}
+body.results-popover-mode .results-thresholds{display:block;margin-top:3px;color:#a99fb0;font-size:10px;font-variant-numeric:tabular-nums}
