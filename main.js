@@ -201,11 +201,13 @@ function installResultsDiagnostics(){
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
   const isNew=!!roll.created&&roll.created!==lastRollCreated;
+  // Bones keeps the previous roll in player metadata. Ignore repeated notifications
+  // for that same roll, especially after Initiative advances and clears the display.
+  if(roll.created&&roll.created===lastRollCreated)return;
   latestRollTotal=total;
   totalNode.textContent=String(total);
   void renderResultComparison();
-  if(animate&&isNew){lastRollCreated=roll.created;void focusAssignedCharacter();}
-  else if(roll.created)lastRollCreated=roll.created;
+  if(isNew){lastRollCreated=roll.created;if(animate)void focusAssignedCharacter();}
  };
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
  const checkTurnChange=async()=>{
