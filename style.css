@@ -573,3 +573,13 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 
 /* Match the Effects toggle: the dice toggle stays hidden until a character is assigned. */
 .dice-toggle[hidden]{display:none!important}
+
+
+/* Compact, always-open Résultats popover. */
+body.results-popover-mode{width:300px!important;height:180px!important;min-width:300px!important;min-height:180px!important;overflow:hidden!important;background:#1f1b24!important}
+body.results-popover-mode main.app,body.results-popover-mode #stats-modal{display:none!important}
+body.results-popover-mode .results-window{display:block!important;box-sizing:border-box!important;width:300px!important;height:180px!important;padding:14px!important;background:#24202a!important;color:#f2edf5!important;border:1px solid #514858!important;border-radius:10px!important;font-family:system-ui,sans-serif}
+body.results-popover-mode .results-window h2{margin:0 0 16px!important;font-size:18px!important}
+body.results-popover-mode .result-line{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:#302b36;border:1px solid #514858;border-radius:7px;font-size:13px}
+body.results-popover-mode .result-line strong{font-size:20px;color:#76c9e8}
+body.results-popover-mode .results-waiting{margin:13px 2px 0;color:#b9afc0;font-size:12px}
