@@ -713,7 +713,37 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
     notify("d"+dieType+" roll sent to Bones!");
    }catch(error){console.error("Could not send dice roll to Bones:",error);notify("Could not send dice roll to Bones!: "+errorText(error));}
   }));
- document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Capacity dice rolling will be added in a later step.")));
+ document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",async()=>{
+  const slot=Number(button.dataset.macro);
+  const config=(personalData?.capacitiesByCharacter?.[activeId]||[])[slot-1];
+  if(!activeId||!config){notify("Assign a character and configure this Capacité first.");return;}
+  const count=Number(config.count),die=Number(config.die),modifier=Number(config.modifier);
+  if(!Number.isInteger(count)||count<0||count>10||![4,6,8].includes(die)||!Number.isInteger(modifier)||modifier< -10||modifier>10){
+   notify("This Capacité has invalid settings.");return;
+  }
+  if(count===0)return;
+  const notation=count+"d"+die+(modifier>=0?"+":"")+modifier;
+  try{
+   const senderName=await OBR.player.getName();
+   const senderId=await OBR.player.getId();
+   const created=new Date().toISOString();
+   const playerMetadata=await OBR.player.getMetadata();
+   await OBR.player.setMetadata({
+    [NS]:{...(playerMetadata?.[NS]||{}),trackerRollRequest:{created,die,count,modifier,notation,capacitySlot:slot}},
+    "com.battle-system.bones/metadata_bonesroll":{
+     notation,
+     created,
+     senderName,
+     senderId,
+     viewers:"ALL"
+    }
+   });
+   notify("Bones! roll: "+notation);
+  }catch(error){
+   console.error("Could not send Capacité roll to Bones:",error);
+   notify("Could not launch "+notation+": "+errorText(error));
+  }
+ }));
  document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>void openCapacityEditor(Number(button.dataset.editMacro))));
  const selectDiagnostics=document.getElementById("select-results-diagnostics");if(selectDiagnostics)selectDiagnostics.addEventListener("click",()=>{const output=document.getElementById("results-diagnostic-log");if(output){output.focus();output.select();}});
  $("edit-stats").addEventListener("click",openStatsEditor);
