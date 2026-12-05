@@ -152,11 +152,10 @@ function installResultsDiagnostics(){
    const fingerprint=label+"|"+key+"|"+serialized;
    if(seen.has(fingerprint))continue;
    seen.add(fingerprint);
-   const line=document.createElement("div");
-   line.className="results-diagnostic-entry";
-   line.textContent=label+" · "+key+" · "+serialized.slice(0,1200);
-   log.prepend(line);
-   while(log.children.length>40)log.lastElementChild.remove();
+   const line=label+" · "+key+" · "+serialized.slice(0,1200);
+   log.value=line+(log.value?"\\n"+log.value:"");
+   const entries=log.value.split("\\n");
+   if(entries.length>40)log.value=entries.slice(0,40).join("\\n");
   }
  };
  status.textContent="Surveillance active · player / party / room / scene";
@@ -171,7 +170,7 @@ function installResultsDiagnostics(){
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
- try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:460,height:440,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+ try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:560,height:500,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
  catch(error){console.error(error);notify("Could not open Résultats: "+errorText(error));}
 }
 async function openStatsEditor(){
