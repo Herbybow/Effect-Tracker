@@ -4,7 +4,7 @@ const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
 const VALUE_EFFECTS={stunt:{label:"Stunt",icon:"Stunt.svg",color:"stunt"},root:{label:"Root",icon:"Root.svg",color:"root"},blind:{label:"Blind",icon:"Blind.svg",color:"blind"},silent:{label:"Silent",icon:"Silent.svg",color:"silent"},gel:{label:"Gel",icon:"Gel.svg",color:"gel"},esquive:{label:"Esquive",icon:"Esquive.svg",color:"esquive"}};
-let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, clearMode=false;
+let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, diceExpanded=false, clearMode=false, latestRollTotal=null;
 const $=id=>document.getElementById(id);
 const isCharacter=item=>item?.layer==="CHARACTER"&&item?.type==="IMAGE";
 function errorText(error){if(error?.message)return error.message;if(typeof error==="string")return error;try{return JSON.stringify(error);}catch{return String(error);}}
@@ -62,6 +62,12 @@ function render(){
  effectsToggle.setAttribute("aria-expanded",String(!!full&&effectsExpanded));
  effectsToggle.setAttribute("aria-label",effectsExpanded?"Collapse effects":"Expand effects");
  effectsToggle.title=effectsExpanded?"Collapse effects":"Expand effects";
+ const diceToggle=$("toggle-dice"),dicePanel=$("dice-controls");
+ diceToggle.hidden=!full;
+ diceToggle.setAttribute("aria-expanded",String(!!full&&diceExpanded));
+ diceToggle.setAttribute("aria-label",diceExpanded?"Collapse Dés":"Expand Dés");
+ diceToggle.title=diceExpanded?"Collapse Dés":"Expand Dés";
+ dicePanel.hidden=!(full&&diceExpanded);
  $("bleed-controls").hidden=false;
  $("third-effect-controls").hidden=false;
  $("modifier-board").hidden=false;
@@ -132,6 +138,163 @@ function renderStats(item){
 
 const STATS_POPOVER_ID="com.effect-tracker/stats-editor";
 const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-editor")==="1";
+const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
+const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
+let comparisonRefresh=0;
+async function currentTurnCharacter(sceneItems=null){
+ const items=sceneItems||await OBR.scene.items.getItems(isCharacter);
+ return items.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
+}
+async function renderResultComparison(sceneItems=null){
+ const refreshId=++comparisonRefresh;
+ const outcomeNode=document.getElementById("results-outcome");
+ const thresholdsNode=document.getElementById("results-thresholds");
+ const characterNode=document.getElementById("results-character");
+ const resultsWindow=document.getElementById("results-window");
+ if(latestRollTotal===null)return;
+ const item=await currentTurnCharacter(sceneItems);
+ if(refreshId!==comparisonRefresh)return;
+ if(!item){
+  if(outcomeNode)outcomeNode.textContent="Aucun personnage actif dans Initiative.";
+  if(thresholdsNode)thresholdsNode.textContent="";
+  return;
+ }
+ if(characterNode)characterNode.textContent=item.name||"Personnage";
+ const stats=statsOf(item);
+ const critique=stats.critique+currentModifier(item,"critique");
+ const toucher=stats.toucher+currentModifier(item,"toucher");
+ const drame=100-stats.drame+currentModifier(item,"drame");
+ let outcome;
+ if(latestRollTotal<=critique)outcome={key:"critique",label:"Réussite Critique",color:"#FFFF66",icon:"Critique.svg",detail:"Gagne et Octroie 4",mental:"Mental.svg"};
+ else if(latestRollTotal<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
+ else if(latestRollTotal>=drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
+ else outcome={key:"failure",label:"Échec",color:"#993333"};
+ if(resultsWindow)resultsWindow.dataset.outcome=outcome.key;
+ if(outcomeNode){
+  outcomeNode.replaceChildren();
+  outcomeNode.dataset.outcome=outcome.key;
+  outcomeNode.style.color=outcome.color;
+  if(outcome.icon){const icon=document.createElement("img");icon.src="./effects/"+outcome.icon;icon.alt="";outcomeNode.append(icon);}
+  const label=document.createElement("strong");label.textContent=outcome.label;outcomeNode.append(label);
+  if(outcome.detail){const detail=document.createElement("span");detail.textContent=outcome.detail+" ";outcomeNode.append(detail);const mental=document.createElement("img");mental.src="./effects/"+outcome.mental;mental.alt="Mental";mental.className="outcome-mental-icon";outcomeNode.append(mental);}
+ }
+ if(thresholdsNode)thresholdsNode.textContent="";
+}
+function installResultsDiagnostics(){
+ const totalNode=document.getElementById("results-total");
+ const unCompNode=document.getElementById("results-uncompared");
+ if(!totalNode||!unCompNode)return;
+ const seenRolls=new Set();
+ const historyRows=[];
+ let sceneItemsCache=null,sceneItemsPending=null;
+ const getSceneItems=async()=>{
+  if(sceneItemsCache)return sceneItemsCache;
+  if(!sceneItemsPending)sceneItemsPending=OBR.scene.items.getItems(isCharacter).then(items=>sceneItemsCache=items).finally(()=>{sceneItemsPending=null;});
+  return sceneItemsPending;
+ };
+ const focusCurrentTurnCharacter=async(sceneItems=null)=>{
+  try{
+   const character=await currentTurnCharacter(sceneItems);
+   if(!character)return;
+   await OBR.player.select([character.id],true);
+   const bounds=await OBR.scene.items.getItemBounds([character.id]);
+   const center=await OBR.viewport.transformPoint(bounds.center);
+   const width=await OBR.viewport.getWidth(),height=await OBR.viewport.getHeight();
+   const relative=await OBR.viewport.inverseTransformPoint({x:center.x-width/2,y:center.y-height/2});
+   const scale=await OBR.viewport.getScale();
+   await OBR.viewport.animateTo({scale,position:{x:-relative.x*scale,y:-relative.y*scale}});
+  }catch(error){console.error("Could not focus current Initiative character:",error);}
+ };
+ const clearCompared=()=>{
+  latestRollTotal=null;
+  totalNode.textContent="—";
+  const characterNode=document.getElementById("results-character");
+  const resultsWindow=document.getElementById("results-window");
+  if(characterNode)characterNode.textContent="—";
+  if(resultsWindow)delete resultsWindow.dataset.outcome;
+  const outcomeNode=document.getElementById("results-outcome");
+  const thresholdsNode=document.getElementById("results-thresholds");
+  if(outcomeNode)outcomeNode.textContent="";
+  if(thresholdsNode)thresholdsNode.textContent="";
+ };
+ const addHistory=(total,character)=>{
+  const row=document.createElement("div");
+  row.className="uncompared-roll";
+  row.dataset.character=character?.id||"";
+  const sender=document.createElement("span");
+  sender.className="uncompared-sender";
+  sender.textContent=character?.name||"Personnage non assigné";
+  const value=document.createElement("strong");
+  value.className="uncompared-value";
+  value.textContent=String(total);
+  const die=document.createElement("span");
+  die.className="history-die";
+  die.textContent=" / [toucher emoji.svg]";
+  const historyTotal=document.createElement("span");
+  historyTotal.className="history-total";
+  historyTotal.append(value,die);
+  row.append(sender,historyTotal);
+  unCompNode.prepend(row);
+  historyRows.unshift(row);
+  while(historyRows.length>5){
+   const oldest=historyRows.pop();
+   oldest.remove();
+  }
+ };
+ const processPlayerRoll=(playerKey,metadata,animate=false)=>{
+  const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
+  if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
+  const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
+  if(!match)return;
+  let total=Number(match[1]);
+  // Bones! encodes a D100 as a tens die (d100) plus a units die (d10).
+  // Faces 00 and 0 represent 100, not 0.
+  const tensFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd100\b)[^>]*>\s*(\d{1,2})\s*<\/span>/i);
+  const unitsFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd10\b)[^>]*>\s*(\d)\s*<\/span>/i);
+  if(tensFace&&unitsFace&&Number(tensFace[1])===0&&Number(unitsFace[1])===0)total=100;
+  if(!Number.isFinite(total))return;
+  const senderId=roll.senderId||playerKey;
+  const slotKey=playerKey||senderId;
+  const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
+  const rollKey=slotKey+"|"+(roll.created||roll.rollHtml);
+  if(seenRolls.has(rollKey))return;
+  seenRolls.add(rollKey);
+  if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
+  void (async()=>{
+   const sceneItems=await getSceneItems();
+   const current=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
+   const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
+   const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
+   addHistory(total,assignedCharacter);
+   if(!isCurrentTurnPlayer)return;
+   latestRollTotal=total;
+   totalNode.textContent=String(total);
+   void renderResultComparison(sceneItems);
+   if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter(sceneItems);
+  })();
+ };
+ Promise.all([OBR.player.getConnectionId(),OBR.player.getMetadata()]).then(([connectionId,meta])=>processPlayerRoll(connectionId,meta,false)).catch(()=>{});
+ OBR.player.onChange(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,true));
+ OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,false))).catch(()=>{});
+ OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,true)));
+ let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
+ const checkTurnChange=async()=>{
+  const sceneItems=await getSceneItems();
+  const character=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
+  const nextId=character?.id||null;
+  if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
+  if(nextId===lastCurrentTurnId)return;
+  lastCurrentTurnId=nextId;
+  clearCompared();
+ };
+ OBR.scene.items.onChange(()=>{sceneItemsCache=null;turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
+ turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
+}
+async function openResultsPopover(){
+ if(RESULTS_POPOVER_MODE)return;
+ try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:210,height:340,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+ catch(error){console.error(error);notify("Could not open Résultats: "+errorText(error));}
+}
 async function openStatsEditor(){
  const item=active();if(!item){notify("Assign a character first.");return;}
  if(!STATS_POPOVER_MODE){
@@ -358,9 +521,9 @@ async function ensureEffectSlots(character){
  );
  if(sharedIcons.length)await OBR.scene.items.deleteItems(sharedIcons.map(item=>item.id));
 }
-async function refresh(){if(busy){queued=true;return;}busy=true;try{characters=await OBR.scene.items.getItems(isCharacter);const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};await migratePersonalEffects();const preferred=personalData.activeCharacterId;activeId=characters.some(i=>i.id===preferred)?preferred:null;if(activeId){const assigned=characters.find(i=>i.id===activeId);if(assigned){await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);}}else{await syncLocalEffectIcons(null);await syncLocalTurnDice(null);}if(!selectedId||!characters.some(i=>i.id===selectedId))selectedId=((await OBR.player.getSelection())||[]).find(id=>characters.some(i=>i.id===id))||null;render();}catch(e){console.error(e);notify(`Could not load characters: ${errorText(e)}`);}finally{busy=false;if(queued){queued=false;void refresh();}}}
+async function refresh(){if(busy){queued=true;return;}busy=true;try{characters=await OBR.scene.items.getItems(isCharacter);const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};await migratePersonalEffects();const preferred=personalData.activeCharacterId;activeId=characters.some(i=>i.id===preferred)?preferred:null;if(activeId){const assigned=characters.find(i=>i.id===activeId);if(assigned){await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);}}else{await syncLocalEffectIcons(null);await syncLocalTurnDice(null);}if(!selectedId||!characters.some(i=>i.id===selectedId))selectedId=((await OBR.player.getSelection())||[]).find(id=>characters.some(i=>i.id===id))||null;render();if(RESULTS_POPOVER_MODE)renderResultComparison();}catch(e){console.error(e);notify(`Could not load characters: ${errorText(e)}`);}finally{busy=false;if(queued){queued=false;void refresh();}}}
 async function update(id,mutate){await OBR.scene.items.updateItems([id],items=>{for(const item of items){const d=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));d.effects??={};mutate(d);item.metadata={...item.metadata,[NS]:d};}});}
-async function setActive(id){const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));data.activeCharacterId=id;delete data.effectsByCharacter;await OBR.player.setMetadata({[NS]:data});personalData=data;activeId=id;selectedId=id;const assigned=characters.find(i=>i.id===id);if(assigned)await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);render();}
+async function setActive(id){const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));data.activeCharacterId=id;delete data.effectsByCharacter;await OBR.player.setMetadata({[NS]:data});personalData=data;activeId=id;selectedId=id;const assigned=characters.find(i=>i.id===id);if(assigned)await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);render();if(RESULTS_POPOVER_MODE)renderResultComparison();}
 async function addToInitiative(id){
  const item=characters.find(c=>c.id===id);if(!item){notify("Select a character token on the map first.");return;}
  try{await OBR.scene.items.updateItems([id],items=>{for(const sceneItem of items){if(sceneItem.metadata?.[INIT_NS]===undefined){sceneItem.metadata={...sceneItem.metadata,[INIT_NS]:{count:"0",active:false}};}}});notify(`${item.name||"Character"} added to Initiative.`);await refresh();}
@@ -380,6 +543,7 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
+ else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;}
  else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);void setupMovementTool().catch(error=>{console.error("Movement setup failed:",error);const status=document.getElementById("movement-status");if(status)status.textContent="Movement setup failed: "+(error?.message||String(error));});}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
@@ -403,6 +567,25 @@ OBR.onReady(()=>{void(async()=>{try{
 $("assign-character").addEventListener("click",async()=>{const candidate=characters.find(c=>c.id===selectedId);if(!candidate){notify("Select a character token on the map first.");return;}try{await setActive(candidate.id);notify(`${candidate.name||"Character"} is now assigned to your Effect Tracker.`);}catch(e){console.error(e);notify(`Could not assign character: ${errorText(e)}`);}});
  $("add-to-initiative").addEventListener("click",()=>{const candidate=characters.find(c=>c.id===selectedId);if(candidate)void addToInitiative(candidate.id);});
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
+ $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;render();});
+ document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
+  if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
+  try{
+   const senderName=await OBR.player.getName();
+   const senderId=await OBR.player.getId();
+   await OBR.player.setMetadata({"com.battle-system.bones/metadata_bonesroll":{
+    notation:"d100",
+    created:new Date().toISOString(),
+    senderName,
+    senderId,
+    viewers:"ALL"
+   }});
+   notify("D100 roll sent to Bones!");
+  }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Bones!: "+errorText(error));}
+ }));
+ document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
+ document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
+ const selectDiagnostics=document.getElementById("select-results-diagnostics");if(selectDiagnostics)selectDiagnostics.addEventListener("click",()=>{const output=document.getElementById("results-diagnostic-log");if(output){output.focus();output.select();}});
  $("edit-stats").addEventListener("click",openStatsEditor);
  $("cancel-stats").addEventListener("click",closeStatsEditor);
  $("stats-modal").addEventListener("click",event=>{if(event.target===$("stats-modal"))event.stopPropagation();});
@@ -444,7 +627,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
  OBR.player.onChange(async player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;}try{const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};render();}catch(error){console.error("Could not refresh personal movement modifiers:",error);if(picked)render();}});
- OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(STATS_POPOVER_MODE&&active())await openStatsEditor();
+ OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(RESULTS_POPOVER_MODE)installResultsDiagnostics();if(STATS_POPOVER_MODE&&active())await openStatsEditor();if(!STATS_POPOVER_MODE&&!RESULTS_POPOVER_MODE)await openResultsPopover();
  }catch(e){console.error(e);notify(`Startup error: ${errorText(e)}`);} })();});
 window.addEventListener("error",e=>{console.error("Effect Tracker script error:",e.message);});
 window.addEventListener("unhandledrejection",e=>{console.error("Effect Tracker connection error:",e.reason);});

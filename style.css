@@ -546,3 +546,59 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 .action-buttons[hidden]{display:none!important}
 .effects-toggle{height:60px;min-height:60px;flex-basis:60px}
 #assign-character{min-width:90px;min-height:68px;padding:18px;font-size:18px}
+
+
+/* Experimental dice panel — isolated on the dice-ui-prototype branch. */
+.tool-toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;margin:3px 0 7px}
+.tool-toggle-row .effects-toggle,.dice-toggle{width:100%;height:60px;min-height:60px;box-sizing:border-box;border:1px solid #625568;border-radius:8px;background:#393340;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:5px;color:#f0e8f2;font-size:13px;font-weight:700}
+.tool-toggle-row .effects-toggle{margin:0;flex:initial}
+.tool-toggle-row .effects-toggle img,.dice-toggle img{width:32px;height:32px;object-fit:contain}
+.dice-toggle:hover{background:#49414c;border-color:#a99ab2}
+.dice-toggle[aria-expanded="true"]{border-color:#3399CC;background:#14212a}
+.dice-panel{background:#24212a;border:1px solid #3b3542;border-radius:13px;padding:12px;margin:0 0 12px}
+.dice-panel[hidden]{display:none!important}
+.dice-panel h2{font-size:15px;margin:0 0 10px}
+.die-button{border:1px solid #625568;background:#302b35;color:#f4f1f5;border-radius:8px;min-height:38px;font-weight:750;font-size:13px;cursor:pointer}
+.die-button:hover,.macro-button:hover{border-color:#3399CC;background:#263b45}
+.die-d100{width:100%;height:58px;font-size:24px;color:#76c9e8;border-color:#397e9c;background:#14212a;margin-bottom:8px}
+.standard-dice-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.standard-dice-row .die-button{min-width:0;padding:4px 1px}
+.macro-grid{display:flex;flex-direction:column;gap:7px}
+.macro-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.macro-control{display:flex;min-width:0;align-items:stretch}
+.macro-button{flex:1;min-width:0;min-height:42px;border:1px solid #504657;border-right:0;border-radius:8px 0 0 8px;background:#302b35;color:#e8e0eb;font-weight:650;font-size:12px;cursor:pointer}
+.macro-edit{flex:0 0 25px;width:25px;min-width:25px;padding:0;border:1px solid #625568;border-radius:0 7px 7px 0;background:#393340;color:#c9c2ce;font-size:12px;cursor:pointer}
+.macro-edit:hover{color:#fff;border-color:#a99ab2;background:#49414c}
+@media(max-width:350px){.standard-dice-row{gap:3px}.standard-dice-row .die-button{font-size:11px}}
+
+/* Match the Effects toggle: the dice toggle stays hidden until a character is assigned. */
+.dice-toggle[hidden]{display:none!important}
+
+
+/* Compact Résultats popover with a clear compared result and short history. */
+body.results-popover-mode{width:210px!important;height:340px!important;min-width:210px!important;min-height:340px!important;overflow:hidden!important;background:#1f1b24!important}
+body.results-popover-mode main.app,body.results-popover-mode #stats-modal{display:none!important}
+body.results-popover-mode .results-window{display:block!important;box-sizing:border-box!important;width:210px!important;height:340px!important;max-height:340px!important;overflow:hidden!important;padding:9px!important;background:#24202a!important;color:#f2edf5!important;border:1px solid #514858!important;border-radius:10px!important;font-family:system-ui,sans-serif}
+body.results-popover-mode .results-window h2{margin:0 0 7px!important;font-size:14px!important}
+body.results-popover-mode .compared-results{margin:0;padding:0 0 7px;border:0}
+body.results-popover-mode .result-line{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:7px 8px;background:#302b36;border:1px solid #514858;border-radius:7px}
+body.results-popover-mode #results-character{font-size:18px;line-height:1.15;font-weight:750;color:#e8e1eb;overflow-wrap:anywhere}
+body.results-popover-mode #results-total{font-size:29px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums;color:#c8c0ce}
+body.results-popover-mode #results-window[data-outcome="success"] #results-total,body.results-popover-mode #results-window[data-outcome="failure"] #results-total{font-size:35px}
+body.results-popover-mode #results-window[data-outcome="critique"] #results-total,body.results-popover-mode #results-window[data-outcome="drama"] #results-total{font-size:51px}
+body.results-popover-mode #results-window[data-outcome="success"] #results-total{color:#009966}
+body.results-popover-mode #results-window[data-outcome="failure"] #results-total{color:#993333}
+body.results-popover-mode #results-window[data-outcome="critique"] #results-total{color:#FFFF66}
+body.results-popover-mode #results-window[data-outcome="drama"] #results-total{color:#9933FF}
+body.results-popover-mode .results-outcome{display:flex;align-items:center;gap:5px;min-height:18px;margin-top:5px;font-size:13px;flex-wrap:wrap}
+body.results-popover-mode .results-outcome>img{width:15px;height:15px;object-fit:contain}
+body.results-popover-mode .results-outcome .outcome-mental-icon{width:13px;height:13px;vertical-align:middle}
+body.results-popover-mode .uncompared-results{margin-top:7px;padding-top:6px;border-top:1px solid #514858}
+body.results-popover-mode .compared-results h3,body.results-popover-mode .uncompared-results h3{font-size:11px;margin:0 0 5px}
+body.results-popover-mode #results-uncompared{display:flex;flex-direction:column;gap:2px;max-height:225px;overflow:hidden;user-select:text}
+body.results-popover-mode .uncompared-roll{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:9px;font-weight:500;line-height:1.1;padding:2px 4px;border-radius:3px;background:rgba(128,128,128,.08);color:#bcb6c2;user-select:text}
+body.results-popover-mode .uncompared-sender{min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bcb6c2}
+body.results-popover-mode .history-total{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:2px;color:#c5bfca;font-variant-numeric:tabular-nums}
+body.results-popover-mode .uncompared-value{font-size:9px;font-weight:650;color:inherit}
+body.results-popover-mode .history-die{font-size:8px;font-weight:400;color:#aaa3b0;white-space:nowrap}
+body.results-popover-mode .results-window,body.results-popover-mode .results-window *{user-select:text;-webkit-user-select:text}
