@@ -417,7 +417,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
     chatlog:"/roll 1d100 + 1d10",
     created:new Date().toISOString(),
     sender:"Effect Tracker",
-    targetId:OBR.player.id
+    targetId:"0000"
    }});
    notify("D100 roll sent to Rumble!");
   }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Rumble: "+errorText(error));}
