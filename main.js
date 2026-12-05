@@ -194,12 +194,14 @@ function installResultsDiagnostics(){
   }catch(error){console.error("Could not focus assigned character after dice roll:",error);}
  };
  const updateResult=(metadata,animate=false)=>{
+  if(forgettingRoll)return;
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!match)return;
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
+  if(roll.created&&roll.created===ignoredRollCreated)return;
   const isNew=!!roll.created&&roll.created!==lastRollCreated;
   // Bones keeps the previous roll in player metadata. Ignore repeated notifications
   // for that same roll, especially after Initiative advances and clears the display.
@@ -210,18 +212,31 @@ function installResultsDiagnostics(){
   if(isNew){lastRollCreated=roll.created;if(animate)void focusAssignedCharacter();}
  };
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
- const checkTurnChange=async()=>{
-  const character=await currentTurnCharacter();
-  const nextId=character?.id||null;
-  if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
-  if(nextId===lastCurrentTurnId)return;
-  lastCurrentTurnId=nextId;
+ let ignoredRollCreated=null,forgettingRoll=false;
+ const clearDisplayedRoll=()=>{
   latestRollTotal=null;
   totalNode.textContent="—";
   const outcomeNode=document.getElementById("results-outcome");
   const thresholdsNode=document.getElementById("results-thresholds");
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
+ };
+ const checkTurnChange=async()=>{
+  const character=await currentTurnCharacter();
+  const nextId=character?.id||null;
+  if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
+  if(nextId===lastCurrentTurnId)return;
+  lastCurrentTurnId=nextId;
+  // Forget the roll already stored by Bones! so it cannot repopulate Results.
+  forgettingRoll=true;
+  clearDisplayedRoll();
+  try{
+   const metadata=await OBR.player.getMetadata();
+   const existing=metadata?.["com.battle-system.bones/metadata_logroll"];
+   if(existing?.created)ignoredRollCreated=existing.created;
+   if(existing?.created)lastRollCreated=existing.created;
+  }catch(error){console.error("Could not forget previous Bones roll:",error);}
+  finally{forgettingRoll=false;}
  };
  OBR.player.getMetadata().then(meta=>updateResult(meta,false)).catch(()=>{});
  OBR.player.onChange(player=>updateResult(player?.metadata,true));
