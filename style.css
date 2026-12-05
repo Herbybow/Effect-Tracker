@@ -615,3 +615,6 @@ body.results-popover-mode.results-popover-collapsed .compared-results{height:100
 body.results-popover-mode.results-popover-collapsed .result-line{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;background:transparent;border:0}
 body.results-popover-mode.results-popover-collapsed #results-character{max-width:78px;font-size:10px;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.results-popover-mode.results-popover-collapsed #results-total{font-size:30px;line-height:1;font-weight:850}
+
+/* Compact mode shows only the compared value and its outcome color. */
+body.results-popover-mode.results-popover-collapsed #results-character{display:none!important}
