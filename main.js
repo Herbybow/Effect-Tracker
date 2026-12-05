@@ -240,8 +240,9 @@ function installResultsDiagnostics(){
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
   const senderId=roll.senderId||playerId;
+  const playerKey=playerId||senderId;
   const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
-  const rollKey=senderId+"|"+(roll.created||roll.rollHtml);
+  const rollKey=playerKey+"|"+(roll.created||roll.rollHtml);
   if(seenRolls.has(rollKey))return;
   seenRolls.add(rollKey);
   if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
@@ -251,7 +252,7 @@ function installResultsDiagnostics(){
    const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
    const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
    if(!isCurrentTurnPlayer){
-    addUncompared(total,assignedCharacter,senderId);
+    addUncompared(total,assignedCharacter,playerKey);
     return;
    }
    latestRollTotal=total;
@@ -260,7 +261,7 @@ function installResultsDiagnostics(){
    if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter(sceneItems);
   })();
  };
- OBR.player.getMetadata().then(meta=>processPlayerRoll(undefined,meta,false)).catch(()=>{});
+ Promise.all([OBR.player.getId(),OBR.player.getMetadata()]).then(([id,meta])=>processPlayerRoll(id,meta,false)).catch(()=>{});
  OBR.player.onChange(player=>processPlayerRoll(player.id,player.metadata,true));
  OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,false))).catch(()=>{});
  OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,true)));
