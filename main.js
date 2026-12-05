@@ -203,11 +203,20 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
- const addUncompared=(total,roll)=>{
+ const addUncompared=async(total,roll,senderId)=>{
   const row=document.createElement("div");
   row.className="uncompared-roll";
-  row.textContent=String(total);
-  row.dataset.sender=roll.senderName||roll.senderId||"";
+  const characters=await OBR.scene.items.getItems(isCharacter);
+  const character=characters.find(item=>item.createdUserId===senderId);
+  const name=character?.name||roll.senderName||"Joueur inconnu";
+  const sender=document.createElement("span");
+  sender.className="uncompared-sender";
+  sender.textContent=name;
+  const value=document.createElement("strong");
+  value.className="uncompared-value";
+  value.textContent=String(total);
+  row.append(sender,value);
+  row.dataset.sender=senderId||"";
   unCompNode.prepend(row);
   while(unCompNode.children.length>20)unCompNode.lastElementChild.remove();
  };
@@ -228,7 +237,7 @@ function installResultsDiagnostics(){
    const current=await currentTurnCharacter();
    const isCurrentTurnPlayer=!!current&&!!senderId&&senderId===current.createdUserId;
    if(!isCurrentTurnPlayer){
-    addUncompared(total,roll);
+    await addUncompared(total,roll,senderId);
     return;
    }
    latestRollTotal=total;
