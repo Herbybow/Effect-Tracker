@@ -143,7 +143,9 @@ const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll
 function installResultsDiagnostics(){
  const status=document.getElementById("results-diagnostic-status"),log=document.getElementById("results-diagnostic-log");
  const totalNode=document.querySelector("#results-window .result-line strong");
- const waitingNode=document.querySelector("#results-window .results-waiting");
+ const breakdownNode=document.querySelector("#results-window .results-waiting");
+ const outcomeNode=document.getElementById("results-outcome");
+ const thresholdsNode=document.getElementById("results-thresholds");
  if(!status||!log)return;
  const seen=new Set();
  const updateResult=metadata=>{
@@ -153,9 +155,33 @@ function installResultsDiagnostics(){
   if(!totalMatch)return;
   const total=Number(totalMatch[1]);
   if(!Number.isFinite(total))return;
-  const breakdown=roll.rollHtml.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  const breakdown=roll.rollHtml.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
   if(totalNode)totalNode.textContent=String(total);
-  if(waitingNode)waitingNode.textContent=breakdown||"Résultat Bones!";
+  if(breakdownNode)breakdownNode.textContent=breakdown||"Résultat Bones!";
+  const item=active();
+  if(!item){
+   if(outcomeNode)outcomeNode.textContent="Assigne un personnage pour comparer le résultat à ses seuils.";
+   if(thresholdsNode)thresholdsNode.textContent="";
+   return;
+  }
+  const stats=statsOf(item);
+  const critique=stats.critique+currentModifier(item,"critique");
+  const toucher=stats.toucher+currentModifier(item,"toucher");
+  const drame=100-stats.drame+currentModifier(item,"drame");
+  let outcome;
+  if(total<=critique)outcome={key:"critique",label:"Réussite Critique",color:"#FFFF66",icon:"Critique.svg",detail:'Gagne et Octroie 4',mental:"Mental.svg"};
+  else if(total<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
+  else if(total>=drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
+  else outcome={key:"failure",label:"Échec",color:"#993333"};
+  if(outcomeNode){
+   outcomeNode.replaceChildren();
+   outcomeNode.dataset.outcome=outcome.key;
+   outcomeNode.style.color=outcome.color;
+   if(outcome.icon){const icon=document.createElement("img");icon.src="./effects/"+outcome.icon;icon.alt="";outcomeNode.append(icon);}
+   const label=document.createElement("strong");label.textContent=outcome.label;outcomeNode.append(label);
+   if(outcome.detail){const detail=document.createElement("span");detail.textContent=outcome.detail+" ";outcomeNode.append(detail);const mental=document.createElement("img");mental.src="./effects/"+outcome.mental;mental.alt="Mental";mental.className="outcome-mental-icon";outcomeNode.append(mental);}
+  }
+  if(thresholdsNode)thresholdsNode.textContent="Critique ≤ "+critique+" · Toucher ≤ "+toucher+" · Drame ≥ "+drame;
  };
  const write=(label,metadata)=>{
   if(!metadata||typeof metadata!=="object")return;
@@ -435,7 +461,7 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
- else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;installResultsDiagnostics();}
+ else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;}
  else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);void setupMovementTool().catch(error=>{console.error("Movement setup failed:",error);const status=document.getElementById("movement-status");if(status)status.textContent="Movement setup failed: "+(error?.message||String(error));});}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
@@ -519,7 +545,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
  OBR.player.onChange(async player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;}try{const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};render();}catch(error){console.error("Could not refresh personal movement modifiers:",error);if(picked)render();}});
- OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(STATS_POPOVER_MODE&&active())await openStatsEditor();if(!STATS_POPOVER_MODE&&!RESULTS_POPOVER_MODE)await openResultsPopover();
+ OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(RESULTS_POPOVER_MODE)installResultsDiagnostics();if(STATS_POPOVER_MODE&&active())await openStatsEditor();if(!STATS_POPOVER_MODE&&!RESULTS_POPOVER_MODE)await openResultsPopover();
  }catch(e){console.error(e);notify(`Startup error: ${errorText(e)}`);} })();});
 window.addEventListener("error",e=>{console.error("Effect Tracker script error:",e.message);});
 window.addEventListener("unhandledrejection",e=>{console.error("Effect Tracker connection error:",e.reason);});
