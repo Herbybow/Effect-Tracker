@@ -561,7 +561,7 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 .die-d2{--die-color:#999966}.die-d4{--die-color:#339933}.die-d6{--die-color:#339999}.die-d8{--die-color:#336699}.die-d10{--die-color:#993399}.die-d12{--die-color:#CC3333}.die-d20{--die-color:#CC6633}.die-d100{--die-color:#663399}
 .die-button{border-color:var(--die-color);background:color-mix(in srgb,var(--die-color) 20%,#302b35)}
 .die-button:hover{border-color:var(--die-color);background:color-mix(in srgb,var(--die-color) 34%,#302b35)}
-.die-button:hover,.macro-button:hover{border-color:#3399CC;background:#263b45}
+.macro-button:hover{border-color:#3399CC;background:#263b45}
 .die-d100{width:100%;height:58px;font-size:24px;color:#76c9e8;border-color:#397e9c;background:#14212a;margin-bottom:8px}
 .standard-dice-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
 .standard-dice-row .die-button{min-width:0;padding:4px 1px;flex-direction:column;gap:2px}.standard-dice-row .die-button img{width:30px;height:30px}
