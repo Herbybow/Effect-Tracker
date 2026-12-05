@@ -262,8 +262,6 @@ function installResultsDiagnostics(){
   }catch(error){console.error("Could not clear previous compared roll:",error);}
   finally{forgettingRoll=false;}
  };
- OBR.player.getMetadata().then(meta=>updateResult(meta,false)).catch(()=>{});
- OBR.player.onChange(player=>updateResult(player?.metadata,true));
  OBR.scene.items.onChange(()=>{turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
  turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
 }
