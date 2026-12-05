@@ -570,3 +570,6 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 .macro-edit{flex:0 0 25px;width:25px;min-width:25px;padding:0;border:1px solid #625568;border-radius:0 7px 7px 0;background:#393340;color:#c9c2ce;font-size:12px;cursor:pointer}
 .macro-edit:hover{color:#fff;border-color:#a99ab2;background:#49414c}
 @media(max-width:350px){.standard-dice-row{gap:3px}.standard-dice-row .die-button{font-size:11px}}
+
+/* Match the Effects toggle: the dice toggle stays hidden until a character is assigned. */
+.dice-toggle[hidden]{display:none!important}
