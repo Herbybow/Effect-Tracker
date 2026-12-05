@@ -449,13 +449,17 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
   if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
   try{
-   await OBR.player.setMetadata({"com.battle-system.friends/metadata_diceroll":{
+   const senderName=await OBR.player.getName();
+   const senderId=await OBR.player.getId();
+   await OBR.player.setMetadata({"com.battle-system.bones/metadata_bonesroll":{
     notation:"d100+d10",
     created:new Date().toISOString(),
-    sender:"Effect Tracker"
+    senderName,
+    senderId,
+    viewers:"ALL"
    }});
-   notify("D100 roll sent to Rumble!");
-  }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Rumble: "+errorText(error));}
+   notify("D100 roll sent to Bones!");
+  }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Bones!: "+errorText(error));}
  }));
  document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
  document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
