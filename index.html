@@ -144,6 +144,34 @@
 </form>
     </div>
 
+    <section id="capacity-editor" class="capacity-editor" hidden>
+      <form id="capacity-form" class="capacity-dialog">
+        <h2 id="capacity-title">Capacité 1</h2>
+        <label class="capacity-name-label">Nom
+          <input id="capacity-name" type="text" maxlength="24" placeholder="Nom de la capacité" />
+        </label>
+        <div class="capacity-color-row">
+          <span>Couleur</span>
+          <button id="capacity-color-trigger" class="capacity-color-trigger" type="button" aria-label="Choose a color"></button>
+          <div id="capacity-color-palette" class="capacity-color-palette" hidden></div>
+        </div>
+        <div class="capacity-settings-row">
+          <label>Nombre
+            <input id="capacity-count" type="number" min="1" max="10" step="1" value="1" />
+          </label>
+          <button id="capacity-die" class="capacity-die" type="button" aria-label="Change die">
+            <img src="./effects/d6.svg" alt="D6" />
+          </button>
+          <label>Modificateur
+            <input id="capacity-modifier" type="number" min="-10" max="10" step="1" value="0" />
+          </label>
+        </div>
+        <div class="capacity-actions">
+          <button id="capacity-cancel" class="secondary" type="button">Annuler</button>
+          <button class="assign-button" type="submit">OK</button>
+        </div>
+      </form>
+    </section>
     <div id="effect-help" role="dialog" aria-live="polite"><strong id="effect-help-title"></strong><p id="effect-help-description"></p></div>
   <script type="module">
     import("./main.js?rev=20261204-movement-startup-fix").catch((error) => {

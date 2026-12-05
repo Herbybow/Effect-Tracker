@@ -73,6 +73,14 @@ function render(){
  macrosToggle.hidden=!(full&&diceExpanded);
  macrosToggle.setAttribute("aria-expanded",String(!!full&&diceExpanded&&macrosExpanded));
  macroSection.hidden=!(full&&diceExpanded&&macrosExpanded);
+ const capacityList=personalData?.capacitiesByCharacter?.[activeId]||[];
+ document.querySelectorAll("[data-macro]").forEach(button=>{
+  const slot=Number(button.dataset.macro),config=capacityList[slot-1]||{};
+  const label=String(config.name||"").trim()||("Macro "+slot);
+  button.textContent=label;
+  button.style.backgroundColor=config.name?String(config.color||"#302b35"):"";
+  button.style.color=config.name?(isLightCapacityColor(config.color)?"#17141c":"#ffffff"):"";
+ });
  $("bleed-controls").hidden=false;
  $("third-effect-controls").hidden=false;
  $("modifier-board").hidden=false;
@@ -145,6 +153,9 @@ const STATS_POPOVER_ID="com.effect-tracker/stats-editor";
 const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-editor")==="1";
 const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
+const CAPACITY_POPOVER_ID="com.effect-tracker/capacity-editor";
+const CAPACITY_POPOVER_MODE=new URLSearchParams(window.location.search).get("capacity-editor")==="1";
+const CAPACITY_SLOT=Math.max(1,Math.min(10,Number(new URLSearchParams(window.location.search).get("slot"))||1));
 let comparisonRefresh=0;
 async function currentTurnCharacter(sceneItems=null){
  const items=sceneItems||await OBR.scene.items.getItems(isCharacter);
@@ -309,6 +320,72 @@ function installResultsDiagnostics(){
  OBR.scene.items.onChange(()=>{sceneItemsCache=null;turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
  turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
 }
+
+const CAPACITY_COLORS=[
+ {name:"Black",value:"#000000"},{name:"Silver",value:"#C0C0C0"},{name:"Gray",value:"#808080"},{name:"White",value:"#FFFFFF"},
+ {name:"Maroon",value:"#800000"},{name:"Red",value:"#FF0000"},{name:"Purple",value:"#800080"},{name:"Fuchsia",value:"#FF00FF"},
+ {name:"Green",value:"#008000"},{name:"Lime",value:"#00FF00"},{name:"Olive",value:"#808000"},{name:"Yellow",value:"#FFFF00"},
+ {name:"Navy",value:"#000080"},{name:"Blue",value:"#0000FF"},{name:"Teal",value:"#008080"},{name:"Aqua",value:"#00FFFF"}
+];
+function isLightCapacityColor(value){
+ const hex=String(value||"#302b35").replace("#","");
+ if(!/^[0-9a-f]{6}$/i.test(hex))return false;
+ const channels=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+ return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722>0.42;
+}
+function currentCapacityList(){
+ const source=personalData?.capacitiesByCharacter?.[activeId];
+ return Array.from({length:10},(_,i)=>source?.[i]||{name:"",color:"#302b35",count:1,die:6,modifier:0});
+}
+async function openCapacityEditor(slot){
+ const item=active();if(!item){notify("Assign a character first.");return;}
+ if(!CAPACITY_POPOVER_MODE){
+  try{await OBR.popover.open({id:CAPACITY_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?capacity-editor=1&slot="+slot,width:330,height:310,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+  catch(error){console.error(error);notify("Could not open Capacité: "+errorText(error));}
+  return;
+ }
+ const config=currentCapacityList()[slot-1];
+ $("capacity-title").textContent="Capacité "+slot;
+ $("capacity-name").value=config.name||"";
+ $("capacity-count").value=String(Math.max(1,Math.min(10,Number(config.count)||1)));
+ $("capacity-modifier").value=String(Math.max(-10,Math.min(10,Number(config.modifier)||0)));
+ $("capacity-die").dataset.die=String([4,6,8].includes(Number(config.die))?Number(config.die):6);
+ $("capacity-die").querySelector("img").src="./effects/d"+$("capacity-die").dataset.die+".svg";
+ $("capacity-die").querySelector("img").alt="D"+$("capacity-die").dataset.die;
+ const color=CAPACITY_COLORS.some(entry=>entry.value===config.color)?config.color:"#FF0000";
+ $("capacity-color-trigger").dataset.color=color;
+ $("capacity-color-trigger").style.backgroundColor=color;
+ const palette=$("capacity-color-palette");palette.replaceChildren();
+ CAPACITY_COLORS.forEach(entry=>{
+  const option=document.createElement("button");option.type="button";option.className="capacity-color-option";
+  option.style.backgroundColor=entry.value;option.title=entry.name;option.setAttribute("aria-label",entry.name);
+  option.addEventListener("click",()=>{ $("capacity-color-trigger").dataset.color=entry.value;$("capacity-color-trigger").style.backgroundColor=entry.value;palette.hidden=true;});
+  palette.append(option);
+ });
+ $("capacity-editor").hidden=false;
+}
+async function closeCapacityEditor(){
+ $("capacity-editor").hidden=true;
+ if(CAPACITY_POPOVER_MODE){try{await OBR.popover.close(CAPACITY_POPOVER_ID);}catch(error){console.error(error);}}
+}
+async function saveCapacityEditor(){
+ const item=active();if(!item)return;
+ const name=$("capacity-name").value.trim();
+ const count=Number($("capacity-count").value),modifier=Number($("capacity-modifier").value);
+ if(!Number.isInteger(count)||count<1||count>10){notify("Nombre must be a whole number from 1 to 10.");return;}
+ if(!Number.isInteger(modifier)||modifier< -10||modifier>10){notify("Modificateur must be a whole number from -10 to 10.");return;}
+ const die=Number($("capacity-die").dataset.die),color=$("capacity-color-trigger").dataset.color||"#FF0000";
+ try{
+  const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));
+  data.capacitiesByCharacter??={};
+  const list=Array.from({length:10},(_,i)=>data.capacitiesByCharacter[activeId]?.[i]||{name:"",color:"#302b35",count:1,die:6,modifier:0});
+  list[CAPACITY_SLOT-1]={name,color,count,die,modifier};
+  data.capacitiesByCharacter[activeId]=list;
+  await OBR.player.setMetadata({[NS]:data});personalData=data;
+  await closeCapacityEditor();render();notify("Capacité "+CAPACITY_SLOT+" saved.");
+ }catch(error){console.error(error);notify("Could not save Capacité: "+errorText(error));}
+}
+
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
  try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:90,height:90,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
@@ -562,6 +639,8 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
+ if(CAPACITY_POPOVER_MODE){document.body.classList.add("capacity-popover-mode");}
+ else if(CAPACITY_POPOVER_MODE){document.body.classList.add("capacity-popover-mode");}
  else if(RESULTS_POPOVER_MODE){
    document.body.classList.add("results-popover-mode","results-popover-collapsed");
    const resultsWindow=document.getElementById("results-window");
@@ -603,6 +682,12 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
  $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;if(!diceExpanded)macrosExpanded=false;render();});
  $("toggle-capacites").addEventListener("click",()=>{macrosExpanded=!macrosExpanded;render();});
+ if(CAPACITY_POPOVER_MODE){
+  $("capacity-color-trigger").addEventListener("click",()=>{$("capacity-color-palette").hidden=!$("capacity-color-palette").hidden;});
+  $("capacity-die").addEventListener("click",()=>{const current=Number($("capacity-die").dataset.die)||6;const next=current===4?6:current===6?8:4;$("capacity-die").dataset.die=String(next);$("capacity-die").querySelector("img").src="./effects/d"+next+".svg";$("capacity-die").querySelector("img").alt="D"+next;});
+  $("capacity-cancel").addEventListener("click",()=>void closeCapacityEditor());
+  $("capacity-form").addEventListener("submit",event=>{event.preventDefault();void saveCapacityEditor();});
+ }
  document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
    const dieType=Number(button.dataset.die);
    if(![2,4,6,8,10,12,20,100].includes(dieType))return;
@@ -624,8 +709,8 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
     notify("d"+dieType+" roll sent to Bones!");
    }catch(error){console.error("Could not send dice roll to Bones:",error);notify("Could not send dice roll to Bones!: "+errorText(error));}
   }));
- document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
- document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
+ document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Capacity dice rolling will be added in a later step.")));
+ document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>void openCapacityEditor(Number(button.dataset.editMacro))));
  const selectDiagnostics=document.getElementById("select-results-diagnostics");if(selectDiagnostics)selectDiagnostics.addEventListener("click",()=>{const output=document.getElementById("results-diagnostic-log");if(output){output.focus();output.select();}});
  $("edit-stats").addEventListener("click",openStatsEditor);
  $("cancel-stats").addEventListener("click",closeStatsEditor);
@@ -668,7 +753,8 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll(".modifier-step").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.target);if(!input)return;const step=Number(input.step)||1,min=Number(input.min),max=Number(input.max),next=Math.max(Number.isFinite(min)?min:-Infinity,Math.min(Number.isFinite(max)?max:Infinity,(Number(input.value)||0)+Number(button.dataset.step)*step));input.value=String(next);input.dispatchEvent(new Event("input",{bubbles:true}));}));
  OBR.scene.items.onChange(()=>{void refresh();});
  OBR.player.onChange(async player=>{const picked=(player?.selection||[]).find(id=>characters.some(c=>c.id===id));if(picked){selectedId=picked;}try{const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};render();}catch(error){console.error("Could not refresh personal movement modifiers:",error);if(picked)render();}});
- OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(RESULTS_POPOVER_MODE)installResultsDiagnostics();if(STATS_POPOVER_MODE&&active())await openStatsEditor();if(!STATS_POPOVER_MODE&&!RESULTS_POPOVER_MODE)await openResultsPopover();
+ OBR.scene.onReadyChange(ready=>{if(ready)void refresh();});await refresh();if(RESULTS_POPOVER_MODE)installResultsDiagnostics();if(STATS_POPOVER_MODE&&active())await openStatsEditor();if(CAPACITY_POPOVER_MODE){await openCapacityEditor(CAPACITY_SLOT);}
+ if(!STATS_POPOVER_MODE&&!RESULTS_POPOVER_MODE&&!CAPACITY_POPOVER_MODE)await openResultsPopover();
  }catch(e){console.error(e);notify(`Startup error: ${errorText(e)}`);} })();});
 window.addEventListener("error",e=>{console.error("Effect Tracker script error:",e.message);});
 window.addEventListener("unhandledrejection",e=>{console.error("Effect Tracker connection error:",e.reason);});
