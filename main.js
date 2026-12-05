@@ -4,7 +4,7 @@ const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
 const VALUE_EFFECTS={stunt:{label:"Stunt",icon:"Stunt.svg",color:"stunt"},root:{label:"Root",icon:"Root.svg",color:"root"},blind:{label:"Blind",icon:"Blind.svg",color:"blind"},silent:{label:"Silent",icon:"Silent.svg",color:"silent"},gel:{label:"Gel",icon:"Gel.svg",color:"gel"},esquive:{label:"Esquive",icon:"Esquive.svg",color:"esquive"}};
-let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, diceExpanded=false, clearMode=false;
+let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, diceExpanded=false, clearMode=false, latestRollTotal=null;
 const $=id=>document.getElementById(id);
 const isCharacter=item=>item?.layer==="CHARACTER"&&item?.type==="IMAGE";
 function errorText(error){if(error?.message)return error.message;if(typeof error==="string")return error;try{return JSON.stringify(error);}catch{return String(error);}}
@@ -140,73 +140,51 @@ const STATS_POPOVER_ID="com.effect-tracker/stats-editor";
 const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-editor")==="1";
 const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
-function installResultsDiagnostics(){
- const status=document.getElementById("results-diagnostic-status"),log=document.getElementById("results-diagnostic-log");
- const totalNode=document.querySelector("#results-window .result-line strong");
- const breakdownNode=document.querySelector("#results-window .results-waiting");
+function renderResultComparison(){
  const outcomeNode=document.getElementById("results-outcome");
  const thresholdsNode=document.getElementById("results-thresholds");
- if(!status||!log)return;
- const seen=new Set();
+ if(latestRollTotal===null)return;
+ const item=active();
+ if(!item){
+  if(outcomeNode)outcomeNode.textContent="Assigne un personnage pour comparer le résultat à ses seuils.";
+  if(thresholdsNode)thresholdsNode.textContent="";
+  return;
+ }
+ const stats=statsOf(item);
+ const critique=stats.critique+currentModifier(item,"critique");
+ const toucher=stats.toucher+currentModifier(item,"toucher");
+ const drame=100-stats.drame+currentModifier(item,"drame");
+ let outcome;
+ if(latestRollTotal<=critique)outcome={key:"critique",label:"Réussite Critique",color:"#FFFF66",icon:"Critique.svg",detail:"Gagne et Octroie 4",mental:"Mental.svg"};
+ else if(latestRollTotal<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
+ else if(latestRollTotal>=drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
+ else outcome={key:"failure",label:"Échec",color:"#993333"};
+ if(outcomeNode){
+  outcomeNode.replaceChildren();
+  outcomeNode.dataset.outcome=outcome.key;
+  outcomeNode.style.color=outcome.color;
+  if(outcome.icon){const icon=document.createElement("img");icon.src="./effects/"+outcome.icon;icon.alt="";outcomeNode.append(icon);}
+  const label=document.createElement("strong");label.textContent=outcome.label;outcomeNode.append(label);
+  if(outcome.detail){const detail=document.createElement("span");detail.textContent=outcome.detail+" ";outcomeNode.append(detail);const mental=document.createElement("img");mental.src="./effects/"+outcome.mental;mental.alt="Mental";mental.className="outcome-mental-icon";outcomeNode.append(mental);}
+ }
+ if(thresholdsNode)thresholdsNode.textContent="Critique ≤ "+critique+" · Toucher ≤ "+toucher+" · Drame ≥ "+drame;
+}
+function installResultsDiagnostics(){
+ const totalNode=document.querySelector("#results-window .result-line strong");
+ if(!totalNode)return;
  const updateResult=metadata=>{
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
-  const totalMatch=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
-  if(!totalMatch)return;
-  const total=Number(totalMatch[1]);
+  const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
+  if(!match)return;
+  const total=Number(match[1]);
   if(!Number.isFinite(total))return;
-  const breakdown=roll.rollHtml.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
-  if(totalNode)totalNode.textContent=String(total);
-  if(breakdownNode)breakdownNode.textContent=breakdown||"Résultat Bones!";
-  const item=active();
-  if(!item){
-   if(outcomeNode)outcomeNode.textContent="Assigne un personnage pour comparer le résultat à ses seuils.";
-   if(thresholdsNode)thresholdsNode.textContent="";
-   return;
-  }
-  const stats=statsOf(item);
-  const critique=stats.critique+currentModifier(item,"critique");
-  const toucher=stats.toucher+currentModifier(item,"toucher");
-  const drame=100-stats.drame+currentModifier(item,"drame");
-  let outcome;
-  if(total<=critique)outcome={key:"critique",label:"Réussite Critique",color:"#FFFF66",icon:"Critique.svg",detail:'Gagne et Octroie 4',mental:"Mental.svg"};
-  else if(total<=toucher)outcome={key:"success",label:"Succès",color:"#009966",icon:"Toucher.svg"};
-  else if(total>drame)outcome={key:"drama",label:"Échec Catastrophique",color:"#9933FF",icon:"Drame.svg",detail:"Subit et Inflige 4",mental:"Mental Negative.svg"};
-  else outcome={key:"failure",label:"Échec",color:"#993333"};
-  if(outcomeNode){
-   outcomeNode.replaceChildren();
-   outcomeNode.dataset.outcome=outcome.key;
-   outcomeNode.style.color=outcome.color;
-   if(outcome.icon){const icon=document.createElement("img");icon.src="./effects/"+outcome.icon;icon.alt="";outcomeNode.append(icon);}
-   const label=document.createElement("strong");label.textContent=outcome.label;outcomeNode.append(label);
-   if(outcome.detail){const detail=document.createElement("span");detail.textContent=outcome.detail+" ";outcomeNode.append(detail);const mental=document.createElement("img");mental.src="./effects/"+outcome.mental;mental.alt="Mental";mental.className="outcome-mental-icon";outcomeNode.append(mental);}
-  }
-  if(thresholdsNode)thresholdsNode.textContent="Critique ≤ "+critique+" · Toucher ≤ "+toucher+" · Drame ≥ "+drame;
+  latestRollTotal=total;
+  totalNode.textContent=String(total);
+  renderResultComparison();
  };
- const write=(label,metadata)=>{
-  if(!metadata||typeof metadata!=="object")return;
-  updateResult(metadata);
-  for(const [key,value] of Object.entries(metadata)){
-   if(!/rumble|battle-system|diceroll|chatlog/i.test(key))continue;
-   const serialized=JSON.stringify(value);
-   const fingerprint=label+"|"+key+"|"+serialized;
-   if(seen.has(fingerprint))continue;
-   seen.add(fingerprint);
-   const line=label+" · "+key+" · "+serialized.slice(0,1200);
-   log.value=line+(log.value?"\n"+log.value:"");
-   const entries=log.value.split("\n");
-   if(entries.length>40)log.value=entries.slice(0,40).join("\n");
-  }
- };
- status.textContent="Bones! · surveillance des résultats active";
- OBR.player.getMetadata().then(meta=>write("Moi",meta)).catch(()=>{});
- OBR.player.onChange(player=>write("Moi",player?.metadata));
- OBR.party.getPlayers().then(players=>players.forEach(player=>write(player.name||"Joueur",player.metadata))).catch(()=>{});
- OBR.party.onChange(players=>players.forEach(player=>write(player.name||"Joueur",player.metadata)));
- OBR.room.getMetadata().then(meta=>write("Room",meta)).catch(()=>{});
- OBR.room.onMetadataChange(meta=>write("Room",meta));
- OBR.scene.getMetadata().then(meta=>write("Scene",meta)).catch(()=>{});
- OBR.scene.onMetadataChange(meta=>write("Scene",meta));
+ OBR.player.getMetadata().then(updateResult).catch(()=>{});
+ OBR.player.onChange(player=>updateResult(player?.metadata));
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
@@ -439,9 +417,9 @@ async function ensureEffectSlots(character){
  );
  if(sharedIcons.length)await OBR.scene.items.deleteItems(sharedIcons.map(item=>item.id));
 }
-async function refresh(){if(busy){queued=true;return;}busy=true;try{characters=await OBR.scene.items.getItems(isCharacter);const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};await migratePersonalEffects();const preferred=personalData.activeCharacterId;activeId=characters.some(i=>i.id===preferred)?preferred:null;if(activeId){const assigned=characters.find(i=>i.id===activeId);if(assigned){await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);}}else{await syncLocalEffectIcons(null);await syncLocalTurnDice(null);}if(!selectedId||!characters.some(i=>i.id===selectedId))selectedId=((await OBR.player.getSelection())||[]).find(id=>characters.some(i=>i.id===id))||null;render();}catch(e){console.error(e);notify(`Could not load characters: ${errorText(e)}`);}finally{busy=false;if(queued){queued=false;void refresh();}}}
+async function refresh(){if(busy){queued=true;return;}busy=true;try{characters=await OBR.scene.items.getItems(isCharacter);const meta=await OBR.player.getMetadata();personalData=meta?.[NS]||{};await migratePersonalEffects();const preferred=personalData.activeCharacterId;activeId=characters.some(i=>i.id===preferred)?preferred:null;if(activeId){const assigned=characters.find(i=>i.id===activeId);if(assigned){await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);}}else{await syncLocalEffectIcons(null);await syncLocalTurnDice(null);}if(!selectedId||!characters.some(i=>i.id===selectedId))selectedId=((await OBR.player.getSelection())||[]).find(id=>characters.some(i=>i.id===id))||null;render();if(RESULTS_POPOVER_MODE)renderResultComparison();}catch(e){console.error(e);notify(`Could not load characters: ${errorText(e)}`);}finally{busy=false;if(queued){queued=false;void refresh();}}}
 async function update(id,mutate){await OBR.scene.items.updateItems([id],items=>{for(const item of items){const d=JSON.parse(JSON.stringify(item.metadata?.[NS]||{}));d.effects??={};mutate(d);item.metadata={...item.metadata,[NS]:d};}});}
-async function setActive(id){const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));data.activeCharacterId=id;delete data.effectsByCharacter;await OBR.player.setMetadata({[NS]:data});personalData=data;activeId=id;selectedId=id;const assigned=characters.find(i=>i.id===id);if(assigned)await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);render();}
+async function setActive(id){const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));data.activeCharacterId=id;delete data.effectsByCharacter;await OBR.player.setMetadata({[NS]:data});personalData=data;activeId=id;selectedId=id;const assigned=characters.find(i=>i.id===id);if(assigned)await ensureEffectSlots(assigned);await syncLocalEffectIcons(assigned);await syncLocalTurnDice(assigned);render();if(RESULTS_POPOVER_MODE)renderResultComparison();}
 async function addToInitiative(id){
  const item=characters.find(c=>c.id===id);if(!item){notify("Select a character token on the map first.");return;}
  try{await OBR.scene.items.updateItems([id],items=>{for(const sceneItem of items){if(sceneItem.metadata?.[INIT_NS]===undefined){sceneItem.metadata={...sceneItem.metadata,[INIT_NS]:{count:"0",active:false}};}}});notify(`${item.name||"Character"} added to Initiative.`);await refresh();}
