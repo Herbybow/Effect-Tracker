@@ -590,7 +590,7 @@ body.results-popover-mode #results-window[data-outcome="success"] #results-total
 body.results-popover-mode #results-window[data-outcome="failure"] #results-total{color:#993333}
 body.results-popover-mode #results-window[data-outcome="critique"] #results-total{color:#FFFF66}
 body.results-popover-mode #results-window[data-outcome="drama"] #results-total{color:#9933FF}
-body.results-popover-mode .results-outcome{display:flex;align-items:center;gap:5px;min-height:18px;margin-top:5px;font-size:10px;flex-wrap:wrap}
+body.results-popover-mode .results-outcome{display:flex;align-items:center;gap:5px;min-height:18px;margin-top:5px;font-size:13px;flex-wrap:wrap}
 body.results-popover-mode .results-outcome>img{width:15px;height:15px;object-fit:contain}
 body.results-popover-mode .results-outcome .outcome-mental-icon{width:13px;height:13px;vertical-align:middle}
 body.results-popover-mode .uncompared-results{margin-top:7px;padding-top:6px;border-top:1px solid #514858}
