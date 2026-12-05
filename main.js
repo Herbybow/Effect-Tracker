@@ -207,8 +207,24 @@ function installResultsDiagnostics(){
   if(animate&&isNew){lastRollCreated=roll.created;void focusAssignedCharacter();}
   else if(roll.created)lastRollCreated=roll.created;
  };
+ let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
+ const checkTurnChange=async()=>{
+  const character=await currentTurnCharacter();
+  const nextId=character?.id||null;
+  if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
+  if(nextId===lastCurrentTurnId)return;
+  lastCurrentTurnId=nextId;
+  latestRollTotal=null;
+  totalNode.textContent="—";
+  const outcomeNode=document.getElementById("results-outcome");
+  const thresholdsNode=document.getElementById("results-thresholds");
+  if(outcomeNode)outcomeNode.textContent="";
+  if(thresholdsNode)thresholdsNode.textContent="";
+ };
  OBR.player.getMetadata().then(meta=>updateResult(meta,false)).catch(()=>{});
  OBR.player.onChange(player=>updateResult(player?.metadata,true));
+ OBR.scene.items.onChange(()=>{turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
+ turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
