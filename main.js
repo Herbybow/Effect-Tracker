@@ -246,7 +246,12 @@ function installResultsDiagnostics(){
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!match)return;
-  const total=Number(match[1]);
+  let total=Number(match[1]);
+  // Bones! encodes a D100 as a tens die (d100) plus a units die (d10).
+  // Faces 00 and 0 represent 100, not 0.
+  const tensFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd100\b)[^>]*>\s*(\d{1,2})\s*<\/span>/i);
+  const unitsFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd10\b)[^>]*>\s*(\d)\s*<\/span>/i);
+  if(tensFace&&unitsFace&&Number(tensFace[1])===0&&Number(unitsFace[1])===0)total=100;
   if(!Number.isFinite(total))return;
   const senderId=roll.senderId||playerKey;
   const slotKey=playerKey||senderId;
