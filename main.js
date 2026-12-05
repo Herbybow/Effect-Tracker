@@ -4,7 +4,7 @@ const NS="com.effect-tracker/data";
 const INIT_NS="rodeo.owlbear.initiative-tracker/metadata";
 const EFFECT_TYPES={bleed:{label:"Bleed",icon:"Bleed.svg",color:"blood"},poison:{label:"Poison",icon:"Poison.svg",color:"poison"},fire:{label:"Fire",icon:"Fire.svg",color:"fire"},regen:{label:"Regen",icon:"Regen.svg",color:"regen"},mark:{label:"Mark",icon:"Mark.svg",color:"mark"},horror:{label:"Horror",icon:"Horror.svg",color:"horror"},shield:{label:"Shield",icon:"Shield.svg",color:"shield"},toucher:{label:"Toucher",icon:"Toucher.svg",color:"toucher"},critique:{label:"Critique",icon:"Critique.svg",color:"critique"},resistance:{label:"Résistance",icon:"Résistance.svg",color:"resistance"}};
 const VALUE_EFFECTS={stunt:{label:"Stunt",icon:"Stunt.svg",color:"stunt"},root:{label:"Root",icon:"Root.svg",color:"root"},blind:{label:"Blind",icon:"Blind.svg",color:"blind"},silent:{label:"Silent",icon:"Silent.svg",color:"silent"},gel:{label:"Gel",icon:"Gel.svg",color:"gel"},esquive:{label:"Esquive",icon:"Esquive.svg",color:"esquive"}};
-let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, diceExpanded=false, clearMode=false, latestRollTotal=null;
+let characters=[], activeId=null, selectedId=null, busy=false, queued=false, personalData={}, effectsExpanded=false, diceExpanded=false, macrosExpanded=false, clearMode=false, latestRollTotal=null;
 const pendingDiceRequests=new Map();
 const $=id=>document.getElementById(id);
 const isCharacter=item=>item?.layer==="CHARACTER"&&item?.type==="IMAGE";
@@ -69,6 +69,10 @@ function render(){
  diceToggle.setAttribute("aria-label",diceExpanded?"Collapse Dés":"Expand Dés");
  diceToggle.title=diceExpanded?"Collapse Dés":"Expand Dés";
  dicePanel.hidden=!(full&&diceExpanded);
+ const macrosToggle=$("toggle-capacites"),macroSection=$("macro-section");
+ macrosToggle.hidden=!(full&&diceExpanded);
+ macrosToggle.setAttribute("aria-expanded",String(!!full&&diceExpanded&&macrosExpanded));
+ macroSection.hidden=!(full&&diceExpanded&&macrosExpanded);
  $("bleed-controls").hidden=false;
  $("third-effect-controls").hidden=false;
  $("modifier-board").hidden=false;
@@ -597,7 +601,8 @@ OBR.onReady(()=>{void(async()=>{try{
 $("assign-character").addEventListener("click",async()=>{const candidate=characters.find(c=>c.id===selectedId);if(!candidate){notify("Select a character token on the map first.");return;}try{await setActive(candidate.id);notify(`${candidate.name||"Character"} is now assigned to your Effect Tracker.`);}catch(e){console.error(e);notify(`Could not assign character: ${errorText(e)}`);}});
  $("add-to-initiative").addEventListener("click",()=>{const candidate=characters.find(c=>c.id===selectedId);if(candidate)void addToInitiative(candidate.id);});
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
- $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;render();});
+ $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;if(!diceExpanded)macrosExpanded=false;render();});
+ $("toggle-capacites").addEventListener("click",()=>{macrosExpanded=!macrosExpanded;render();});
  document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
    const dieType=Number(button.dataset.die);
    if(![2,4,6,8,10,12,20,100].includes(dieType))return;
