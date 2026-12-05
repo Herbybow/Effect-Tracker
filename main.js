@@ -149,7 +149,7 @@ function installResultsDiagnostics(){
  const updateResult=metadata=>{
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
-  const totalMatch=roll.rollHtml.match(/<strong[^>]*>\\s*(-?\\d+)\\s*<\\/strong>/i);
+  const totalMatch=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!totalMatch)return;
   const total=Number(totalMatch[1]);
   if(!Number.isFinite(total))return;
@@ -184,7 +184,7 @@ function installResultsDiagnostics(){
 }
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
- try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:560,height:500,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+ try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:420,height:340,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
  catch(error){console.error(error);notify("Could not open Résultats: "+errorText(error));}
 }
 async function openStatsEditor(){
