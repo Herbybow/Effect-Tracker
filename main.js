@@ -140,13 +140,20 @@ const STATS_POPOVER_ID="com.effect-tracker/stats-editor";
 const STATS_POPOVER_MODE=new URLSearchParams(window.location.search).get("stats-editor")==="1";
 const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
-function renderResultComparison(){
+let comparisonRefresh=0;
+async function currentTurnCharacter(){
+ const items=await OBR.scene.items.getItems(isCharacter);
+ return items.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
+}
+async function renderResultComparison(){
+ const refreshId=++comparisonRefresh;
  const outcomeNode=document.getElementById("results-outcome");
  const thresholdsNode=document.getElementById("results-thresholds");
  if(latestRollTotal===null)return;
- const item=active();
+ const item=await currentTurnCharacter();
+ if(refreshId!==comparisonRefresh)return;
  if(!item){
-  if(outcomeNode)outcomeNode.textContent="Assigne un personnage pour comparer le résultat à ses seuils.";
+  if(outcomeNode)outcomeNode.textContent="Aucun personnage actif dans Initiative.";
   if(thresholdsNode)thresholdsNode.textContent="";
   return;
  }
@@ -175,14 +182,10 @@ function installResultsDiagnostics(){
  let lastRollCreated=null;
  const focusAssignedCharacter=async()=>{
   try{
-   const meta=await OBR.player.getMetadata();
-   const assignedId=meta?.[NS]?.activeCharacterId;
-   if(!assignedId)return;
-   const items=await OBR.scene.items.getItems(isCharacter);
-   const character=items.find(item=>item.id===assignedId);
+   const character=await currentTurnCharacter();
    if(!character)return;
-   await OBR.player.select([assignedId],true);
-   const bounds=await OBR.scene.items.getItemBounds([assignedId]);
+   await OBR.player.select([character.id],true);
+   const bounds=await OBR.scene.items.getItemBounds([character.id]);
    const center=await OBR.viewport.transformPoint(bounds.center);
    const width=await OBR.viewport.getWidth(),height=await OBR.viewport.getHeight();
    const relative=await OBR.viewport.inverseTransformPoint({x:center.x-width/2,y:center.y-height/2});
@@ -200,7 +203,7 @@ function installResultsDiagnostics(){
   const isNew=!!roll.created&&roll.created!==lastRollCreated;
   latestRollTotal=total;
   totalNode.textContent=String(total);
-  renderResultComparison();
+  void renderResultComparison();
   if(animate&&isNew){lastRollCreated=roll.created;void focusAssignedCharacter();}
   else if(roll.created)lastRollCreated=roll.created;
  };
