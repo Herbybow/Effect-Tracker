@@ -414,10 +414,9 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
   if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
   try{
    await OBR.player.setMetadata({"com.battle-system.friends/metadata_diceroll":{
-    chatlog:"1d100 + 1d10",
+    notation:"d100+d10",
     created:new Date().toISOString(),
-    sender:"Effect Tracker",
-    targetId:"0000"
+    sender:"Effect Tracker"
    }});
    notify("D100 roll sent to Rumble!");
   }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Rumble: "+errorText(error));}
