@@ -257,9 +257,14 @@ function installResultsDiagnostics(){
   if(tensFace&&unitsFace&&Number(tensFace[1])===0&&Number(unitsFace[1])===0)total=100;
   if(!Number.isFinite(total))return;
   const trackerRequest=metadata?.[NS]?.trackerRollRequest;
-  const isTrackerRoll=!!trackerRequest&&trackerRequest.created===roll.created;
-  const dieType=isTrackerRoll?Number(trackerRequest.die):loggedDie;
-  if(isTrackerRoll&&dieType===2)total=total%2===0?1:2;
+  const requestAge=trackerRequest?.created?Date.now()-Date.parse(trackerRequest.created):Infinity;
+  // Bones! may stamp its result separately from the request timestamp, so correlate recent requests.
+  const isRecentTrackerRequest=Number.isFinite(requestAge)&&requestAge>=-5000&&requestAge<=30000;
+  const isD2Request=isRecentTrackerRequest&&Number(trackerRequest.die)===2&&loggedDie===4;
+  const isTrackerD100=loggedDie===100;
+  const isTrackerRoll=isD2Request||isTrackerD100;
+  const dieType=isD2Request?2:loggedDie;
+  if(isD2Request)total=total%2===0?1:2;
   const senderId=roll.senderId||playerKey;
   const slotKey=playerKey||senderId;
   const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
