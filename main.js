@@ -263,9 +263,7 @@ function installResultsDiagnostics(){
   const isRecentTrackerRequest=Number.isFinite(requestAge)&&requestAge>=-5000&&requestAge<=30000;
   const requestedDie=Number(trackerRequest?.die);
   const isD2Request=isRecentTrackerRequest&&requestedDie===2&&loggedDie===4;
-  // D100 keeps its original comparison behavior, whether launched from the
-  // dice panel or the character sheet. Other dice remain history-only.
-  const isTrackerD100=loggedDie===100;
+  const isTrackerD100=isRecentTrackerRequest&&requestedDie===100&&loggedDie===100;
   const isTrackerRoll=isD2Request||isTrackerD100;
   const dieType=isD2Request?2:loggedDie;
   if(isD2Request)total=total%2===0?1:2;
