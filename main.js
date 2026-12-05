@@ -230,10 +230,10 @@ function installResultsDiagnostics(){
   const die=document.createElement("span");
   die.className="history-die";
   die.textContent=" / [toucher emoji.svg]";
-  const total=document.createElement("span");
-  total.className="history-total";
-  total.append(value,die);
-  row.append(sender,total);
+  const historyTotal=document.createElement("span");
+  historyTotal.className="history-total";
+  historyTotal.append(value,die);
+  row.append(sender,historyTotal);
   unCompNode.prepend(row);
   historyRows.unshift(row);
   while(historyRows.length>5){
