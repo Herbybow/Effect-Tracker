@@ -576,14 +576,17 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 
 
 /* Compact, always-open Résultats popover. */
-body.results-popover-mode{width:320px!important;height:245px!important;min-width:320px!important;min-height:245px!important;overflow:hidden!important;background:#1f1b24!important}
+body.results-popover-mode{width:460px!important;height:440px!important;min-width:460px!important;min-height:440px!important;overflow:auto!important;background:#1f1b24!important}
 body.results-popover-mode main.app,body.results-popover-mode #stats-modal{display:none!important}
-body.results-popover-mode .results-window{display:block!important;box-sizing:border-box!important;width:320px!important;height:245px!important;padding:14px!important;background:#24202a!important;color:#f2edf5!important;border:1px solid #514858!important;border-radius:10px!important;font-family:system-ui,sans-serif}
+body.results-popover-mode .results-window{display:block!important;box-sizing:border-box!important;width:460px!important;height:440px!important;max-height:440px!important;overflow:auto!important;padding:18px!important;background:#24202a!important;color:#f2edf5!important;border:1px solid #514858!important;border-radius:10px!important;font-family:system-ui,sans-serif}
 body.results-popover-mode .results-window h2{margin:0 0 16px!important;font-size:18px!important}
 body.results-popover-mode .result-line{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:#302b36;border:1px solid #514858;border-radius:7px;font-size:13px}
 body.results-popover-mode .result-line strong{font-size:20px;color:#76c9e8}
 body.results-popover-mode .results-waiting{margin:13px 2px 0;color:#b9afc0;font-size:12px}
 
 body.results-popover-mode .results-diagnostics{margin-top:10px;padding-top:8px;border-top:1px solid #514858;color:#a99fb0;font-size:10px;line-height:1.35}
-body.results-popover-mode .results-diagnostics #results-diagnostic-log{max-height:70px;overflow:auto;margin-top:4px}
+body.results-popover-mode .results-diagnostics #results-diagnostic-log{max-height:230px;overflow:auto;margin-top:6px;user-select:text;-webkit-user-select:text;cursor:text}
 body.results-popover-mode .results-diagnostic-entry{overflow-wrap:anywhere;padding:2px 0;color:#d4cbd9}
+
+body.results-popover-mode .results-window,body.results-popover-mode .results-window *{user-select:text;-webkit-user-select:text}
+body.results-popover-mode .results-diagnostic-entry{font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;cursor:text}
