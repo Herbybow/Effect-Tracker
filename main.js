@@ -232,17 +232,17 @@ function installResultsDiagnostics(){
    oldest.remove();
   }
  };
- const processPlayerRoll=(playerId,metadata,animate=false)=>{
+ const processPlayerRoll=(playerKey,metadata,animate=false)=>{
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!match)return;
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
-  const senderId=roll.senderId||playerId;
-  const playerKey=playerId||senderId;
+  const senderId=roll.senderId||playerKey;
+  const slotKey=playerKey||senderId;
   const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
-  const rollKey=playerKey+"|"+(roll.created||roll.rollHtml);
+  const rollKey=slotKey+"|"+(roll.created||roll.rollHtml);
   if(seenRolls.has(rollKey))return;
   seenRolls.add(rollKey);
   if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
@@ -252,7 +252,7 @@ function installResultsDiagnostics(){
    const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
    const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
    if(!isCurrentTurnPlayer){
-    addUncompared(total,assignedCharacter,playerKey);
+    addUncompared(total,assignedCharacter,slotKey);
     return;
    }
    latestRollTotal=total;
@@ -261,10 +261,10 @@ function installResultsDiagnostics(){
    if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter(sceneItems);
   })();
  };
- Promise.all([OBR.player.getId(),OBR.player.getMetadata()]).then(([id,meta])=>processPlayerRoll(id,meta,false)).catch(()=>{});
- OBR.player.onChange(player=>processPlayerRoll(player.id,player.metadata,true));
- OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,false))).catch(()=>{});
- OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,true)));
+ Promise.all([OBR.player.getConnectionId(),OBR.player.getMetadata()]).then(([connectionId,meta])=>processPlayerRoll(connectionId,meta,false)).catch(()=>{});
+ OBR.player.onChange(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,true));
+ OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,false))).catch(()=>{});
+ OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.connectionId||player.id,player.metadata,true)));
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
  const checkTurnChange=async()=>{
   const sceneItems=await getSceneItems();
