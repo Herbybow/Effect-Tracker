@@ -24,7 +24,21 @@
         <div class="stats-footer"><button id="edit-stats" class="secondary" type="button">Edit</button></div>
       </section>
       </div>
-    <button id="toggle-effects" class="effects-toggle" type="button" aria-label="Expand effects" aria-expanded="false" title="Expand effects"><img src="./Effects.svg" alt=""/></button>
+    <div class="tool-toggle-row">
+      <button id="toggle-effects" class="effects-toggle" type="button" aria-label="Expand effects" aria-expanded="false" title="Expand effects"><img src="./Effects.svg" alt=""/></button>
+      <button id="toggle-dice" class="dice-toggle" type="button" aria-label="Expand Dés" aria-expanded="false" title="Expand Dés"><img src="./effects/dices.svg" alt=""/></button>
+    </div>
+
+    <section id="dice-controls" class="dice-panel" hidden>
+      <h2>Dés</h2>
+      <button class="die-button die-d100" type="button" data-die="100"><img src="./effects/d100.svg" alt="D100"/></button>
+      <div class="standard-dice-row">
+        <button class="die-button die-d2" type="button" data-die="2"><img src="./effects/d2.svg" alt="d2"/></button><button class="die-button die-d4" type="button" data-die="4"><img src="./effects/d4.svg" alt="d4"/></button><button class="die-button die-d6" type="button" data-die="6"><img src="./effects/d6.svg" alt="d6"/></button><button class="die-button die-d8" type="button" data-die="8"><img src="./effects/d8.svg" alt="d8"/></button><button class="die-button die-d10" type="button" data-die="10"><img src="./effects/d10.svg" alt="d10"/></button><button class="die-button die-d12" type="button" data-die="12"><img src="./effects/d12.svg" alt="d12"/></button><button class="die-button die-d20" type="button" data-die="20"><img src="./effects/d20.svg" alt="d20"/></button>
+      </div>
+      <div class="macro-grid">
+        <div class="macro-row"><div class="macro-control"><button class="macro-button" type="button" data-macro="1">Macro 1</button><button class="macro-edit" type="button" data-edit-macro="1" aria-label="Edit Macro 1" title="Edit Macro 1">✎</button></div><div class="macro-control"><button class="macro-button" type="button" data-macro="2">Macro 2</button><button class="macro-edit" type="button" data-edit-macro="2" aria-label="Edit Macro 2" title="Edit Macro 2">✎</button></div></div><div class="macro-row"><div class="macro-control"><button class="macro-button" type="button" data-macro="3">Macro 3</button><button class="macro-edit" type="button" data-edit-macro="3" aria-label="Edit Macro 3" title="Edit Macro 3">✎</button></div><div class="macro-control"><button class="macro-button" type="button" data-macro="4">Macro 4</button><button class="macro-edit" type="button" data-edit-macro="4" aria-label="Edit Macro 4" title="Edit Macro 4">✎</button></div></div><div class="macro-row"><div class="macro-control"><button class="macro-button" type="button" data-macro="5">Macro 5</button><button class="macro-edit" type="button" data-edit-macro="5" aria-label="Edit Macro 5" title="Edit Macro 5">✎</button></div><div class="macro-control"><button class="macro-button" type="button" data-macro="6">Macro 6</button><button class="macro-edit" type="button" data-edit-macro="6" aria-label="Edit Macro 6" title="Edit Macro 6">✎</button></div></div><div class="macro-row"><div class="macro-control"><button class="macro-button" type="button" data-macro="7">Macro 7</button><button class="macro-edit" type="button" data-edit-macro="7" aria-label="Edit Macro 7" title="Edit Macro 7">✎</button></div><div class="macro-control"><button class="macro-button" type="button" data-macro="8">Macro 8</button><button class="macro-edit" type="button" data-edit-macro="8" aria-label="Edit Macro 8" title="Edit Macro 8">✎</button></div></div><div class="macro-row"><div class="macro-control"><button class="macro-button" type="button" data-macro="9">Macro 9</button><button class="macro-edit" type="button" data-edit-macro="9" aria-label="Edit Macro 9" title="Edit Macro 9">✎</button></div><div class="macro-control"><button class="macro-button" type="button" data-macro="10">Macro 10</button><button class="macro-edit" type="button" data-edit-macro="10" aria-label="Edit Macro 10" title="Edit Macro 10">✎</button></div></div>
+      </div>
+    </section>
 
     <div id="effect-controls" hidden>
     <div id="bleed-controls" class="bleed-controls">
@@ -106,6 +120,19 @@
 
     <div id="toast" role="status" aria-live="polite"></div>
   </main>
+
+    <section id="results-window" class="results-window" aria-live="polite" hidden>
+      <h2>Résultats</h2>
+      <section class="compared-results">
+        <div class="result-line"><strong id="results-character">—</strong><strong id="results-total">—</strong></div>
+        <div id="results-outcome" class="results-outcome" aria-live="polite"></div>
+      </section>
+      <section class="uncompared-results">
+        <h3>Historique</h3>
+        <div id="results-uncompared" aria-live="polite"></div>
+      </section>
+    </div>
+    </section>
 
     <div id="stats-modal" class="stats-modal" hidden>
       <form id="stats-form" class="stats-dialog">
