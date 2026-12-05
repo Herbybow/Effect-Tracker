@@ -203,12 +203,12 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
- const addUncompared=async(total,roll,senderId)=>{
+ const addUncompared=async(total,roll,characterId)=>{
   const row=document.createElement("div");
   row.className="uncompared-roll";
   const characters=await OBR.scene.items.getItems(isCharacter);
-  const character=characters.find(item=>item.createdUserId===senderId);
-  const name=character?.name||roll.senderName||"Joueur inconnu";
+  const character=characters.find(item=>item.id===characterId);
+  const name=character?.text?.plainText||character?.name||"Personnage non assigné";
   const sender=document.createElement("span");
   sender.className="uncompared-sender";
   sender.textContent=name;
@@ -216,7 +216,7 @@ function installResultsDiagnostics(){
   value.className="uncompared-value";
   value.textContent=String(total);
   row.append(sender,value);
-  row.dataset.sender=senderId||"";
+  row.dataset.character=characterId||"";
   unCompNode.prepend(row);
   while(unCompNode.children.length>20)unCompNode.lastElementChild.remove();
  };
@@ -229,15 +229,16 @@ function installResultsDiagnostics(){
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
   const senderId=roll.senderId||playerId;
+  const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
   const rollKey=senderId+"|"+(roll.created||roll.rollHtml);
   if(seenRolls.has(rollKey))return;
   seenRolls.add(rollKey);
   if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
   void (async()=>{
    const current=await currentTurnCharacter();
-   const isCurrentTurnPlayer=!!current&&!!senderId&&senderId===current.createdUserId;
+   const isCurrentTurnPlayer=!!current&&!!assignedCharacterId&&assignedCharacterId===current.id;
    if(!isCurrentTurnPlayer){
-    await addUncompared(total,roll,senderId);
+    await addUncompared(total,roll,assignedCharacterId);
     return;
    }
    latestRollTotal=total;
