@@ -558,7 +558,22 @@ async function hitEffects(){const item=active();if(!item){notify("Assign a chara
 async function applyEffect(type,power){const item=active(),config=EFFECT_TYPES[type];if(!item||!config){notify("Assign a character first.");return;}try{await update(item.id,d=>{const v=d.effects[type],list=effectList(v);list.push({id:crypto.randomUUID(),power,charges:3,appliedAt:new Date().toISOString(),schemaVersion:2});d.effects[type]=list.filter(b=>b.charges>0);});await refresh();}catch(e){console.error(e);notify(`Could not apply ${config.label}: ${errorText(e)}`);}}
 OBR.onReady(()=>{void(async()=>{try{
  if(STATS_POPOVER_MODE){document.body.classList.add("stats-popover-mode");}
- else if(RESULTS_POPOVER_MODE){document.body.classList.add("results-popover-mode");const resultsWindow=document.getElementById("results-window");if(resultsWindow)resultsWindow.hidden=false;}
+ else if(RESULTS_POPOVER_MODE){
+   document.body.classList.add("results-popover-mode");
+   const resultsWindow=document.getElementById("results-window");
+   if(resultsWindow){
+    resultsWindow.hidden=false;
+    resultsWindow.title="Click to collapse or expand compared results";
+    resultsWindow.addEventListener("click",async()=>{
+     const collapsed=!document.body.classList.contains("results-popover-collapsed");
+     document.body.classList.toggle("results-popover-collapsed",collapsed);
+     try{
+      await OBR.popover.setWidth(RESULTS_POPOVER_ID,collapsed?90:210);
+      await OBR.popover.setHeight(RESULTS_POPOVER_ID,collapsed?90:340);
+     }catch(error){console.error("Could not resize Résultats popover:",error);}
+    });
+   }
+  }
  else{await OBR.action.setHeight(1300);await OBR.action.setWidth(316);void setupMovementTool().catch(error=>{console.error("Movement setup failed:",error);const status=document.getElementById("movement-status");if(status)status.textContent="Movement setup failed: "+(error?.message||String(error));});}
  const initiativePopoverId="com.effect-tracker/initiative-bar";let initiativeOpen=false;
  $("open-initiative").addEventListener("click",async()=>{
