@@ -598,3 +598,8 @@ body.results-popover-mode .results-outcome{display:flex;align-items:center;gap:7
 body.results-popover-mode .results-outcome>img{width:20px;height:20px;object-fit:contain}
 body.results-popover-mode .results-outcome .outcome-mental-icon{width:17px;height:17px;vertical-align:middle}
 body.results-popover-mode .results-thresholds{display:block;margin-top:3px;color:#a99fb0;font-size:10px;font-variant-numeric:tabular-nums}
+
+.compared-results,.uncompared-results{margin-top:10px;padding-top:8px;border-top:1px solid var(--border,#555)}
+.compared-results h3,.uncompared-results h3{font-size:12px;margin:0 0 6px}
+#results-uncompared{display:flex;flex-direction:column;gap:4px;max-height:105px;overflow:auto;user-select:text}
+.uncompared-roll{font-size:18px;font-weight:700;padding:3px 6px;border-radius:4px;background:var(--surface-2,rgba(128,128,128,.12));user-select:text}
