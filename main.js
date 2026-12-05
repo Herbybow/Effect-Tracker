@@ -167,9 +167,9 @@ function installResultsDiagnostics(){
    if(seen.has(fingerprint))continue;
    seen.add(fingerprint);
    const line=label+" · "+key+" · "+serialized.slice(0,1200);
-   log.value=line+(log.value?"\\n"+log.value:"");
-   const entries=log.value.split("\\n");
-   if(entries.length>40)log.value=entries.slice(0,40).join("\\n");
+   log.value=line+(log.value?"\n"+log.value:"");
+   const entries=log.value.split("\n");
+   if(entries.length>40)log.value=entries.slice(0,40).join("\n");
   }
  };
  status.textContent="Bones! · surveillance des résultats active";
