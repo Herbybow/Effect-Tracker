@@ -335,7 +335,7 @@ function isLightCapacityColor(value){
 }
 function currentCapacityList(){
  const source=personalData?.capacitiesByCharacter?.[activeId];
- return Array.from({length:10},(_,i)=>source?.[i]||{name:"",color:"#302b35",count:1,die:6,modifier:0});
+ return Array.from({length:10},(_,i)=>source?.[i]||{name:"",color:"#000000",count:1,die:6,modifier:0});
 }
 async function openCapacityEditor(slot){
  const item=active();if(!item){notify("Assign a character first.");return;}
@@ -347,12 +347,13 @@ async function openCapacityEditor(slot){
  const config=currentCapacityList()[slot-1];
  $("capacity-title").textContent="Capacité "+slot;
  $("capacity-name").value=config.name||"";
- $("capacity-count").value=String(Math.max(1,Math.min(10,Number(config.count)||1)));
+ $("capacity-count").value=String(Math.max(0,Math.min(10,Number(config.count)||0)));
  $("capacity-modifier").value=String(Math.max(-10,Math.min(10,Number(config.modifier)||0)));
+ $("capacity-modifier-sign").textContent=Number(config.modifier)<0?"−":"+";
  $("capacity-die").dataset.die=String([4,6,8].includes(Number(config.die))?Number(config.die):6);
  $("capacity-die").querySelector("img").src="./effects/d"+$("capacity-die").dataset.die+".svg";
  $("capacity-die").querySelector("img").alt="D"+$("capacity-die").dataset.die;
- const color=CAPACITY_COLORS.some(entry=>entry.value===config.color)?config.color:"#FF0000";
+ const color=CAPACITY_COLORS.some(entry=>entry.value===config.color)?config.color:"#000000";
  $("capacity-color-trigger").dataset.color=color;
  $("capacity-color-trigger").style.backgroundColor=color;
  const palette=$("capacity-color-palette");palette.replaceChildren();
@@ -372,13 +373,13 @@ async function saveCapacityEditor(){
  const item=active();if(!item)return;
  const name=$("capacity-name").value.trim();
  const count=Number($("capacity-count").value),modifier=Number($("capacity-modifier").value);
- if(!Number.isInteger(count)||count<1||count>10){notify("Nombre must be a whole number from 1 to 10.");return;}
+ if(!Number.isInteger(count)||count<0||count>10){notify("Nombre must be a whole number from 0 to 10.");return;}
  if(!Number.isInteger(modifier)||modifier< -10||modifier>10){notify("Modificateur must be a whole number from -10 to 10.");return;}
  const die=Number($("capacity-die").dataset.die),color=$("capacity-color-trigger").dataset.color||"#FF0000";
  try{
   const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));
   data.capacitiesByCharacter??={};
-  const list=Array.from({length:10},(_,i)=>data.capacitiesByCharacter[activeId]?.[i]||{name:"",color:"#302b35",count:1,die:6,modifier:0});
+  const list=Array.from({length:10},(_,i)=>data.capacitiesByCharacter[activeId]?.[i]||{name:"",color:"#000000",count:1,die:6,modifier:0});
   list[CAPACITY_SLOT-1]={name,color,count,die,modifier};
   data.capacitiesByCharacter[activeId]=list;
   await OBR.player.setMetadata({[NS]:data});personalData=data;
@@ -685,6 +686,8 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  if(CAPACITY_POPOVER_MODE){
   $("capacity-color-trigger").addEventListener("click",()=>{$("capacity-color-palette").hidden=!$("capacity-color-palette").hidden;});
   $("capacity-die").addEventListener("click",()=>{const current=Number($("capacity-die").dataset.die)||6;const next=current===4?6:current===6?8:4;$("capacity-die").dataset.die=String(next);$("capacity-die").querySelector("img").src="./effects/d"+next+".svg";$("capacity-die").querySelector("img").alt="D"+next;});
+  ["capacity-name","capacity-count","capacity-modifier"].forEach(id=>$(id).addEventListener("focus",event=>event.target.select()));
+  $("capacity-modifier").addEventListener("input",event=>{$("capacity-modifier-sign").textContent=Number(event.target.value)<0?"−":"+";});
   $("capacity-cancel").addEventListener("click",()=>void closeCapacityEditor());
   $("capacity-form").addEventListener("submit",event=>{event.preventDefault();void saveCapacityEditor();});
  }
