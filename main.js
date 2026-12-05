@@ -410,7 +410,17 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("add-to-initiative").addEventListener("click",()=>{const candidate=characters.find(c=>c.id===selectedId);if(candidate)void addToInitiative(candidate.id);});
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
  $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;render();});
- document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",()=>notify("Dice integration is not connected yet — this is the UI prototype.")));
+ document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
+  if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
+  try{
+   await OBR.player.setMetadata({"com.battle-system.friends/metadata_diceroll":{
+    notation:"1d100",
+    created:new Date().toISOString(),
+    sender:"Effect Tracker"
+   }});
+   notify("D100 sent to Rumble!");
+  }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Rumble: "+errorText(error));}
+ }));
  document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
  document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
  $("edit-stats").addEventListener("click",openStatsEditor);
