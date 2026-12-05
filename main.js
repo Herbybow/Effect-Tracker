@@ -211,7 +211,7 @@ function installResultsDiagnostics(){
   unCompNode.prepend(row);
   while(unCompNode.children.length>20)unCompNode.lastElementChild.remove();
  };
- const updateResult=async(metadata,animate=false)=>{
+ const processPlayerRoll=(playerId,metadata,animate=false)=>{
   if(forgettingRoll)return;
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
@@ -219,22 +219,34 @@ function installResultsDiagnostics(){
   if(!match)return;
   const total=Number(match[1]);
   if(!Number.isFinite(total))return;
-  const rollKey=roll.created||roll.senderId+"|"+roll.rollHtml;
+  const senderId=roll.senderId||playerId;
+  const rollKey=senderId+"|"+(roll.created||roll.rollHtml);
   if(seenRolls.has(rollKey))return;
   seenRolls.add(rollKey);
-  if(seenRolls.size>100)seenRolls.delete(seenRolls.values().next().value);
-  lastRollCreated=roll.created||lastRollCreated;
-  const current=await currentTurnCharacter();
-  const isCurrentTurnPlayer=!!current&&!!roll.senderId&&roll.senderId===current.createdUserId;
-  if(!isCurrentTurnPlayer){
-   addUncompared(total,roll);
-   return;
-  }
-  latestRollTotal=total;
-  totalNode.textContent=String(total);
-  void renderResultComparison();
-  if(animate)void focusCurrentTurnCharacter();
+  if(seenRolls.size>200)seenRolls.delete(seenRolls.values().next().value);
+  void (async()=>{
+   const current=await currentTurnCharacter();
+   const isCurrentTurnPlayer=!!current&&!!senderId&&senderId===current.createdUserId;
+   if(!isCurrentTurnPlayer){
+    addUncompared(total,roll);
+    return;
+   }
+   latestRollTotal=total;
+   totalNode.textContent=String(total);
+   void renderResultComparison();
+   if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter();
+  })();
  };
+ const scanPartyRolls=async(animate=false)=>{
+  const players=await OBR.party.getPlayers();
+  for(const player of players)processPlayerRoll(player.id,player.metadata,animate);
+  const ownMeta=await OBR.player.getMetadata();
+  processPlayerRoll(await OBR.player.getId(),ownMeta,animate);
+ };
+ OBR.player.getMetadata().then(meta=>processPlayerRoll(undefined,meta,false)).catch(()=>{});
+ OBR.player.onChange(player=>processPlayerRoll(player.id,player.metadata,true));
+ OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,false))).catch(()=>{});
+ OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,true)));
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
  let ignoredRollCreated=null,forgettingRoll=false;
  const checkTurnChange=async()=>{
@@ -246,9 +258,7 @@ function installResultsDiagnostics(){
   forgettingRoll=true;
   clearCompared();
   try{
-   const metadata=await OBR.player.getMetadata();
-   const existing=metadata?.["com.battle-system.bones/metadata_logroll"];
-   if(existing?.created){ignoredRollCreated=existing.created;seenRolls.add(existing.created);}
+   await scanPartyRolls(false);
   }catch(error){console.error("Could not clear previous compared roll:",error);}
   finally{forgettingRoll=false;}
  };
