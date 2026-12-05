@@ -546,3 +546,27 @@ body.stats-popover-mode .stats-dialog{padding-bottom:14px!important}
 .action-buttons[hidden]{display:none!important}
 .effects-toggle{height:60px;min-height:60px;flex-basis:60px}
 #assign-character{min-width:90px;min-height:68px;padding:18px;font-size:18px}
+
+
+/* Experimental dice panel — isolated on the dice-ui-prototype branch. */
+.tool-toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;margin:3px 0 7px}
+.tool-toggle-row .effects-toggle,.dice-toggle{width:100%;height:60px;min-height:60px;box-sizing:border-box;border:1px solid #625568;border-radius:8px;background:#393340;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:5px;color:#f0e8f2;font-size:13px;font-weight:700}
+.tool-toggle-row .effects-toggle{margin:0;flex:initial}
+.tool-toggle-row .effects-toggle img,.dice-toggle img{width:32px;height:32px;object-fit:contain}
+.dice-toggle:hover{background:#49414c;border-color:#a99ab2}
+.dice-toggle[aria-expanded="true"]{border-color:#3399CC;background:#14212a}
+.dice-panel{background:#24212a;border:1px solid #3b3542;border-radius:13px;padding:12px;margin:0 0 12px}
+.dice-panel[hidden]{display:none!important}
+.dice-panel h2{font-size:15px;margin:0 0 10px}
+.die-button{border:1px solid #625568;background:#302b35;color:#f4f1f5;border-radius:8px;min-height:38px;font-weight:750;font-size:13px;cursor:pointer}
+.die-button:hover,.macro-button:hover{border-color:#3399CC;background:#263b45}
+.die-d100{width:100%;height:58px;font-size:24px;color:#76c9e8;border-color:#397e9c;background:#14212a;margin-bottom:8px}
+.standard-dice-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.standard-dice-row .die-button{min-width:0;padding:4px 1px}
+.macro-grid{display:flex;flex-direction:column;gap:7px}
+.macro-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.macro-control{display:flex;min-width:0;align-items:stretch}
+.macro-button{flex:1;min-width:0;min-height:42px;border:1px solid #504657;border-right:0;border-radius:8px 0 0 8px;background:#302b35;color:#e8e0eb;font-weight:650;font-size:12px;cursor:pointer}
+.macro-edit{flex:0 0 25px;width:25px;min-width:25px;padding:0;border:1px solid #625568;border-radius:0 7px 7px 0;background:#393340;color:#c9c2ce;font-size:12px;cursor:pointer}
+.macro-edit:hover{color:#fff;border-color:#a99ab2;background:#49414c}
+@media(max-width:350px){.standard-dice-row{gap:3px}.standard-dice-row .die-button{font-size:11px}}
