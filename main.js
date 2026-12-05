@@ -208,8 +208,19 @@ function installResultsDiagnostics(){
   if(roll.created&&roll.created===lastRollCreated)return;
   latestRollTotal=total;
   totalNode.textContent=String(total);
+  if(isNew)lastRollCreated=roll.created;
+  const current=await currentTurnCharacter();
+  const isCurrentTurnPlayer=!!current&&!!roll.senderId&&roll.senderId===current.createdUserId;
+  if(!isCurrentTurnPlayer){
+   const outcomeNode=document.getElementById("results-outcome");
+   const thresholdsNode=document.getElementById("results-thresholds");
+   if(outcomeNode)outcomeNode.textContent="";
+   if(thresholdsNode)thresholdsNode.textContent="";
+   if(isNew&&animate) return;
+   return;
+  }
   void renderResultComparison();
-  if(isNew){lastRollCreated=roll.created;if(animate)void focusAssignedCharacter();}
+  if(isNew&&animate)void focusAssignedCharacter();
  };
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
  let ignoredRollCreated=null,forgettingRoll=false;
