@@ -142,10 +142,24 @@ const RESULTS_POPOVER_ID="com.effect-tracker/roll-results";
 const RESULTS_POPOVER_MODE=new URLSearchParams(window.location.search).get("roll-results")==="1";
 function installResultsDiagnostics(){
  const status=document.getElementById("results-diagnostic-status"),log=document.getElementById("results-diagnostic-log");
+ const totalNode=document.querySelector("#results-window .result-line strong");
+ const waitingNode=document.querySelector("#results-window .results-waiting");
  if(!status||!log)return;
  const seen=new Set();
+ const updateResult=metadata=>{
+  const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
+  if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
+  const totalMatch=roll.rollHtml.match(/<strong[^>]*>\\s*(-?\\d+)\\s*<\\/strong>/i);
+  if(!totalMatch)return;
+  const total=Number(totalMatch[1]);
+  if(!Number.isFinite(total))return;
+  const breakdown=roll.rollHtml.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  if(totalNode)totalNode.textContent=String(total);
+  if(waitingNode)waitingNode.textContent=breakdown||"Résultat Bones!";
+ };
  const write=(label,metadata)=>{
   if(!metadata||typeof metadata!=="object")return;
+  updateResult(metadata);
   for(const [key,value] of Object.entries(metadata)){
    if(!/rumble|battle-system|diceroll|chatlog/i.test(key))continue;
    const serialized=JSON.stringify(value);
@@ -158,7 +172,7 @@ function installResultsDiagnostics(){
    if(entries.length>40)log.value=entries.slice(0,40).join("\\n");
   }
  };
- status.textContent="Surveillance active · player / party / room / scene";
+ status.textContent="Bones! · surveillance des résultats active";
  OBR.player.getMetadata().then(meta=>write("Moi",meta)).catch(()=>{});
  OBR.player.onChange(player=>write("Moi",player?.metadata));
  OBR.party.getPlayers().then(players=>players.forEach(player=>write(player.name||"Joueur",player.metadata))).catch(()=>{});
@@ -452,7 +466,7 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
    const senderName=await OBR.player.getName();
    const senderId=await OBR.player.getId();
    await OBR.player.setMetadata({"com.battle-system.bones/metadata_bonesroll":{
-    notation:"d100+d10",
+    notation:"d100",
     created:new Date().toISOString(),
     senderName,
     senderId,
