@@ -413,12 +413,13 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
   if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
   try{
-   await OBR.player.setMetadata({"com.battle-system.friends/metadata_diceroll":{
-    notation:"1d100",
+   await OBR.player.setMetadata({"com.battle-system.friends/metadata_chatlog":{
+    chatlog:"/roll 1d100 + 1d10",
     created:new Date().toISOString(),
-    sender:"Effect Tracker"
+    sender:"Effect Tracker",
+    targetId:"0000"
    }});
-   notify("D100 sent to Rumble!");
+   notify("D100 roll sent to Rumble!");
   }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Rumble: "+errorText(error));}
  }));
  document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
