@@ -348,7 +348,7 @@ async function openCapacityEditor(slot){
  $("capacity-title").textContent="Capacité "+slot;
  $("capacity-name").value=config.name||"";
  $("capacity-count").value=String(Math.max(0,Math.min(10,Number(config.count)||0)));
- $("capacity-modifier").value=String(Math.max(-10,Math.min(10,Number(config.modifier)||0)));
+ $("capacity-modifier").value=(Number(config.modifier)>0?"+":"")+String(Math.max(-10,Math.min(10,Number(config.modifier)||0)));
  $("capacity-modifier-sign").textContent=Number(config.modifier)<0?"−":"+";
  $("capacity-die").dataset.die=String([4,6,8].includes(Number(config.die))?Number(config.die):6);
  $("capacity-die").querySelector("img").src="./effects/d"+$("capacity-die").dataset.die+".svg";

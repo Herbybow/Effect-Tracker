@@ -660,7 +660,7 @@ body.capacity-popover-mode .capacity-name-label input,
 body.capacity-popover-mode .capacity-settings-row input{height:41px;padding:6px 9px;font-size:17px}
 body.capacity-popover-mode .capacity-name-label,
 body.capacity-popover-mode .capacity-settings-row label{font-size:13px}
-body.capacity-popover-mode .capacity-settings-row{grid-template-columns:minmax(0,1fr) 54px 20px minmax(0,1fr);gap:6px}
-body.capacity-popover-mode .capacity-modifier-label{display:grid;grid-template-columns:1fr;grid-template-rows:auto 41px;position:relative}
-body.capacity-popover-mode .capacity-modifier-sign{grid-column:1;grid-row:2;align-self:center;justify-self:start;z-index:1;margin-left:8px;font-size:29px;font-weight:850;line-height:1;color:#f2edf5;pointer-events:none}
-body.capacity-popover-mode #capacity-modifier{grid-column:1;grid-row:2;padding-left:34px}
+body.capacity-popover-mode .capacity-settings-row{grid-template-columns:minmax(0,1fr) 54px 24px minmax(0,1fr);gap:6px}
+body.capacity-popover-mode .capacity-modifier-label{display:flex;flex-direction:column;gap:5px}
+body.capacity-popover-mode .capacity-modifier-sign{align-self:center;justify-self:center;font-size:34px;font-weight:850;line-height:1;color:#f2edf5;pointer-events:none}
+body.capacity-popover-mode #capacity-modifier{text-align:center}

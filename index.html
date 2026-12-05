@@ -162,9 +162,9 @@
           <button id="capacity-die" class="capacity-die" type="button" aria-label="Change die">
             <img src="./effects/d6.svg" alt="D6" />
           </button>
+          <span id="capacity-modifier-sign" class="capacity-modifier-sign">+</span>
           <label class="capacity-modifier-label">Modificateur
-            <span id="capacity-modifier-sign" class="capacity-modifier-sign">+</span>
-            <input id="capacity-modifier" type="number" min="-10" max="10" step="1" value="0" />
+            <input id="capacity-modifier" type="text" inputmode="numeric" pattern="[+-]?[0-9]+" value="+0" />
           </label>
         </div>
         <div class="capacity-actions">
