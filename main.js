@@ -181,7 +181,7 @@ function installResultsDiagnostics(){
  const unCompNode=document.getElementById("results-uncompared");
  if(!totalNode||!unCompNode)return;
  const seenRolls=new Set();
- const uncomparedRows=new Map();
+ const historyRows=[];
  let sceneItemsCache=null,sceneItemsPending=null;
  const getSceneItems=async()=>{
   if(sceneItemsCache)return sceneItemsCache;
@@ -209,11 +209,9 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
- const addUncompared=(total,character,senderId)=>{
-  const playerKey=String(senderId||"unknown");
+ const addHistory=(total,character)=>{
   const row=document.createElement("div");
   row.className="uncompared-roll";
-  row.dataset.player=playerKey;
   row.dataset.character=character?.id||"";
   const sender=document.createElement("span");
   sender.className="uncompared-sender";
@@ -222,13 +220,10 @@ function installResultsDiagnostics(){
   value.className="uncompared-value";
   value.textContent=String(total);
   row.append(sender,value);
-  const previous=uncomparedRows.get(playerKey);
-  if(previous?.isConnected)previous.replaceWith(row);
-  else unCompNode.prepend(row);
-  uncomparedRows.set(playerKey,row);
-  while(unCompNode.children.length>20){
-   const oldest=unCompNode.lastElementChild;
-   uncomparedRows.delete(oldest.dataset.player);
+  unCompNode.prepend(row);
+  historyRows.unshift(row);
+  while(historyRows.length>50){
+   const oldest=historyRows.pop();
    oldest.remove();
   }
  };
@@ -251,10 +246,8 @@ function installResultsDiagnostics(){
    const current=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
    const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
    const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
-   if(!isCurrentTurnPlayer){
-    addUncompared(total,assignedCharacter,slotKey);
-    return;
-   }
+   addHistory(total,assignedCharacter);
+   if(!isCurrentTurnPlayer)return;
    latestRollTotal=total;
    totalNode.textContent=String(total);
    void renderResultComparison(sceneItems);
