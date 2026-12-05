@@ -208,7 +208,7 @@ function installResultsDiagnostics(){
   row.className="uncompared-roll";
   const characters=await OBR.scene.items.getItems(isCharacter);
   const character=characters.find(item=>item.id===characterId);
-  const name=character?.text?.plainText||character?.name||"Personnage non assigné";
+  const name=character?.name||character?.text?.plainText||"Personnage non assigné";
   const sender=document.createElement("span");
   sender.className="uncompared-sender";
   sender.textContent=name;
