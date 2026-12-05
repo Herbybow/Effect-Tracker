@@ -233,7 +233,6 @@ function installResultsDiagnostics(){
   }
  };
  const processPlayerRoll=(playerId,metadata,animate=false)=>{
-  if(forgettingRoll)return;
   const roll=metadata?.["com.battle-system.bones/metadata_logroll"];
   if(!roll||typeof roll!=="object"||typeof roll.rollHtml!=="string")return;
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
@@ -261,18 +260,11 @@ function installResultsDiagnostics(){
    if(animate&&senderId===await OBR.player.getId())void focusCurrentTurnCharacter(sceneItems);
   })();
  };
- const scanPartyRolls=async(animate=false)=>{
-  const players=await OBR.party.getPlayers();
-  for(const player of players)processPlayerRoll(player.id,player.metadata,animate);
-  const ownMeta=await OBR.player.getMetadata();
-  processPlayerRoll(await OBR.player.getId(),ownMeta,animate);
- };
  OBR.player.getMetadata().then(meta=>processPlayerRoll(undefined,meta,false)).catch(()=>{});
  OBR.player.onChange(player=>processPlayerRoll(player.id,player.metadata,true));
  OBR.party.getPlayers().then(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,false))).catch(()=>{});
  OBR.party.onChange(players=>players.forEach(player=>processPlayerRoll(player.id,player.metadata,true)));
  let lastCurrentTurnId=null,turnInitialized=false,turnCheck=Promise.resolve();
- let ignoredRollCreated=null,forgettingRoll=false;
  const checkTurnChange=async()=>{
   const sceneItems=await getSceneItems();
   const character=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
@@ -280,9 +272,7 @@ function installResultsDiagnostics(){
   if(!turnInitialized){lastCurrentTurnId=nextId;turnInitialized=true;return;}
   if(nextId===lastCurrentTurnId)return;
   lastCurrentTurnId=nextId;
-  forgettingRoll=true;
   clearCompared();
-  forgettingRoll=false;
  };
  OBR.scene.items.onChange(()=>{sceneItemsCache=null;turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not detect Initiative turn change:",error));});
  turnCheck=turnCheck.then(checkTurnChange).catch(error=>console.error("Could not initialize Initiative turn tracking:",error));
