@@ -602,5 +602,5 @@ body.results-popover-mode .uncompared-roll{display:flex;align-items:center;justi
 body.results-popover-mode .uncompared-sender{min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bcb6c2}
 body.results-popover-mode .history-total{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:2px;color:#c5bfca;font-variant-numeric:tabular-nums}
 body.results-popover-mode .uncompared-value{font-size:9px;font-weight:650;color:inherit}
-body.results-popover-mode .history-die{font-size:8px;font-weight:400;color:#aaa3b0;white-space:nowrap}
+body.results-popover-mode .history-die{display:block;width:13px;height:13px;object-fit:contain;flex:0 0 13px}
 body.results-popover-mode .results-window,body.results-popover-mode .results-window *{user-select:text;-webkit-user-select:text}
