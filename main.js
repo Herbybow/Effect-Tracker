@@ -217,7 +217,7 @@ function installResultsDiagnostics(){
   if(outcomeNode)outcomeNode.textContent="";
   if(thresholdsNode)thresholdsNode.textContent="";
  };
- const addHistory=(total,character)=>{
+ const addHistory=(total,character,dieType)=>{
   const row=document.createElement("div");
   row.className="uncompared-roll";
   row.dataset.character=character?.id||"";
@@ -227,9 +227,11 @@ function installResultsDiagnostics(){
   const value=document.createElement("strong");
   value.className="uncompared-value";
   value.textContent=String(total);
-  const die=document.createElement("span");
+  const die=document.createElement("img");
   die.className="history-die";
-  die.textContent=" / [toucher emoji.svg]";
+  die.src="./effects/d"+dieType+".svg";
+  die.alt="d"+dieType;
+  die.title="d"+dieType;
   const historyTotal=document.createElement("span");
   historyTotal.className="history-total";
   historyTotal.append(value,die);
@@ -247,12 +249,17 @@ function installResultsDiagnostics(){
   const match=roll.rollHtml.match(/<strong[^>]*>\s*(-?\d+)\s*<\/strong>/i);
   if(!match)return;
   let total=Number(match[1]);
-  // Bones! encodes a D100 as a tens die (d100) plus a units die (d10).
-  // Faces 00 and 0 represent 100, not 0.
+  // Identify the die from Bones!' rendered roll. D100 uses a d100 tens die and d10 units die.
+  const dieMatch=roll.rollHtml.match(/\bd(100|20|12|10|8|6|4)\b/i);
+  const loggedDie=dieMatch?Number(dieMatch[1]):100;
   const tensFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd100\b)[^>]*>\s*(\d{1,2})\s*<\/span>/i);
   const unitsFace=roll.rollHtml.match(/<span\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bd10\b)[^>]*>\s*(\d)\s*<\/span>/i);
   if(tensFace&&unitsFace&&Number(tensFace[1])===0&&Number(unitsFace[1])===0)total=100;
   if(!Number.isFinite(total))return;
+  const trackerRequest=metadata?.[NS]?.trackerRollRequest;
+  const isTrackerRoll=!!trackerRequest&&trackerRequest.created===roll.created;
+  const dieType=isTrackerRoll?Number(trackerRequest.die):loggedDie;
+  if(isTrackerRoll&&dieType===2)total=total%2===0?1:2;
   const senderId=roll.senderId||playerKey;
   const slotKey=playerKey||senderId;
   const assignedCharacterId=metadata?.[NS]?.activeCharacterId||null;
@@ -265,8 +272,9 @@ function installResultsDiagnostics(){
    const current=sceneItems.find(item=>item.metadata?.[INIT_NS]?.active===true)||null;
    const assignedCharacter=sceneItems.find(item=>item.id===assignedCharacterId)||null;
    const isCurrentTurnPlayer=!!current&&!!assignedCharacter&&assignedCharacter.id===current.id;
-   addHistory(total,assignedCharacter);
-   if(!isCurrentTurnPlayer)return;
+   addHistory(total,assignedCharacter,dieType);
+   // Only an explicit D100 roll from Effect Tracker participates in outcome comparison.
+   if(!isTrackerRoll||dieType!==100||!isCurrentTurnPlayer)return;
    latestRollTotal=total;
    totalNode.textContent=String(total);
    void renderResultComparison(sceneItems);
@@ -569,20 +577,26 @@ $("assign-character").addEventListener("click",async()=>{const candidate=charact
  $("toggle-effects").addEventListener("click",()=>{effectsExpanded=!effectsExpanded;render();});
  $("toggle-dice").addEventListener("click",()=>{diceExpanded=!diceExpanded;render();});
  document.querySelectorAll("[data-die]").forEach(button=>button.addEventListener("click",async()=>{
-  if(button.dataset.die!=="100"){notify("Only D100 is connected to Rumble in this test.");return;}
-  try{
-   const senderName=await OBR.player.getName();
-   const senderId=await OBR.player.getId();
-   await OBR.player.setMetadata({"com.battle-system.bones/metadata_bonesroll":{
-    notation:"d100",
-    created:new Date().toISOString(),
-    senderName,
-    senderId,
-    viewers:"ALL"
-   }});
-   notify("D100 roll sent to Bones!");
-  }catch(error){console.error("Could not send D100 to Rumble:",error);notify("Could not send D100 to Bones!: "+errorText(error));}
- }));
+   const dieType=Number(button.dataset.die);
+   if(![2,4,6,8,10,12,20,100].includes(dieType))return;
+   try{
+    const senderName=await OBR.player.getName();
+    const senderId=await OBR.player.getId();
+    const created=new Date().toISOString();
+    const playerMetadata=await OBR.player.getMetadata();
+    await OBR.player.setMetadata({
+     [NS]:{...(playerMetadata?.[NS]||{}),trackerRollRequest:{created,die:dieType}},
+     "com.battle-system.bones/metadata_bonesroll":{
+      notation:"d"+(dieType===2?4:dieType),
+      created,
+      senderName,
+      senderId,
+      viewers:"ALL"
+     }
+    });
+    notify("d"+dieType+" roll sent to Bones!");
+   }catch(error){console.error("Could not send dice roll to Bones:",error);notify("Could not send dice roll to Bones!: "+errorText(error));}
+  }));
  document.querySelectorAll("[data-macro]").forEach(button=>button.addEventListener("click",()=>notify("Custom macros will be added in a later step.")));
  document.querySelectorAll("[data-edit-macro]").forEach(button=>button.addEventListener("click",()=>notify("Macro editing will be added in a later step.")));
  const selectDiagnostics=document.getElementById("select-results-diagnostics");if(selectDiagnostics)selectDiagnostics.addEventListener("click",()=>{const output=document.getElementById("results-diagnostic-log");if(output){output.focus();output.select();}});
