@@ -234,10 +234,6 @@ async function initializeMovementTool() {
   if (registered || initializing) return;
   initializing = true;
   try {
-    await refreshAssignedCharacter();
-    const initialItems = await OBR.scene.items.getItems();
-    lastInitiativeActiveByCharacter = new Map(initialItems.map(item => [item.id, item.metadata?.[INIT_NS]?.active === true]));
-
     await OBR.tool.createMode({
       id: MODE_ID,
       icons: [{
@@ -280,6 +276,18 @@ async function initializeMovementTool() {
     });
 
     registered = true;
+
+    // Register the toolbar tool before reading scene/player state. A transient
+    // metadata or scene read failure must not prevent the movement option appearing.
+    try {
+      await refreshAssignedCharacter();
+      const initialItems = await OBR.scene.items.getItems();
+      lastInitiativeActiveByCharacter = new Map(initialItems.map(item => [item.id, item.metadata?.[INIT_NS]?.active === true]));
+    } catch (error) {
+      console.error("Could not load initial movement state:", error);
+      setStatus("Move is available; initial movement data could not be loaded: " + (error?.message || String(error)));
+    }
+
     updateUnit(await OBR.scene.grid.getType());
     OBR.scene.grid.onChange(grid => updateUnit(grid.type));
     OBR.player.onChange(() => {

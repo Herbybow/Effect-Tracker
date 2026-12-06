@@ -645,7 +645,7 @@ OBR.onReady(()=>{void(async()=>{try{
  if(CAPACITY_POPOVER_MODE){document.body.classList.add("capacity-popover-mode");}
  else if(CAPACITY_POPOVER_MODE){document.body.classList.add("capacity-popover-mode");}
  else if(RESULTS_POPOVER_MODE){
-   document.body.classList.add("results-popover-mode","results-popover-collapsed");
+   document.body.classList.add("results-popover-mode");
    const resultsWindow=document.getElementById("results-window");
    if(resultsWindow){
     resultsWindow.hidden=false;
