@@ -128,7 +128,7 @@ async function moveCharacter(event) {
       x: pointer.x + pointerOffset.x,
       y: pointer.y + pointerOffset.y
     };
-    const position = await OBR.scene.grid.snapPosition(unsnapped, 1);
+    const position = await OBR.scene.grid.snapPosition(unsnapped, 1, false, true);
     if (session !== dragSession || request !== moveRequest || !interaction) return;
 
     const [dispatch] = interaction;
