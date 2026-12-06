@@ -146,26 +146,18 @@
 
     <section id="capacity-editor" class="capacity-editor" hidden>
       <form id="capacity-form" class="capacity-dialog">
-        <h2 id="capacity-title">Capacité 1</h2>
-        <label class="capacity-name-label">Nom
-          <input id="capacity-name" type="text" maxlength="24" placeholder="Nom de la capacité" />
-        </label>
+        <input id="capacity-name" class="capacity-name-input" type="text" maxlength="24" placeholder="Nom de la capacité" aria-label="Nom de la capacité" />
         <div class="capacity-color-row">
-          <span>Couleur</span>
           <button id="capacity-color-trigger" class="capacity-color-trigger" type="button" aria-label="Choose a color"></button>
           <div id="capacity-color-palette" class="capacity-color-palette" hidden></div>
         </div>
         <div class="capacity-settings-row">
-          <label class="capacity-count-label">Nombre
-            <button id="capacity-count" class="capacity-count" type="button" aria-label="Nombre de dés">1</button>
-          </label>
+          <button id="capacity-count" class="capacity-count" type="button" aria-label="Nombre de dés">1</button>
           <button id="capacity-die" class="capacity-die" type="button" aria-label="Change die">
             <img src="./effects/d6.svg" alt="D6" />
           </button>
           <span id="capacity-modifier-sign" class="capacity-modifier-sign">+</span>
-          <label class="capacity-modifier-label">Modificateur
-            <input id="capacity-modifier" type="text" inputmode="numeric" pattern="[+-]?[0-9]+" value="+0" />
-          </label>
+          <input id="capacity-modifier" class="capacity-modifier-input" type="text" inputmode="numeric" pattern="[+-]?[0-9]+" value="+0" aria-label="Modificateur" />
         </div>
         <div class="capacity-actions">
           <button id="capacity-cancel" class="secondary" type="button">Annuler</button>

@@ -76,7 +76,9 @@ function render(){
  const capacityList=personalData?.capacitiesByCharacter?.[activeId]||[];
  document.querySelectorAll("[data-macro]").forEach(button=>{
   const slot=Number(button.dataset.macro),config=capacityList[slot-1]||{};
-  const label=String(config.name||"").trim()||("Macro "+slot);
+  const count=Number(config.count??1),die=Number(config.die)||6,modifier=Number(config.modifier)||0;
+  const equation=count+"d"+die+(modifier>=0?"+":"")+modifier;
+  const label=String(config.name||"").trim()||equation;
   button.textContent=label;
   button.style.backgroundColor=config.name?String(config.color||"#302b35"):"";
   button.style.color=config.name?(isLightCapacityColor(config.color)?"#17141c":"#ffffff"):"";
@@ -340,12 +342,11 @@ function currentCapacityList(){
 async function openCapacityEditor(slot){
  const item=active();if(!item){notify("Assign a character first.");return;}
  if(!CAPACITY_POPOVER_MODE){
-  try{await OBR.popover.open({id:CAPACITY_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?capacity-editor=1&slot="+slot,width:330,height:310,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+  try{await OBR.popover.open({id:CAPACITY_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?capacity-editor=1&slot="+slot,width:250,height:310,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
   catch(error){console.error(error);notify("Could not open Capacité: "+errorText(error));}
   return;
  }
  const config=currentCapacityList()[slot-1];
- $("capacity-title").textContent="Capacité "+slot;
  $("capacity-name").value=config.name||"";
  $("capacity-count").textContent=String([0,1,2,3,4].includes(Number(config.count))?Number(config.count):1);
  $("capacity-modifier").value=(Number(config.modifier)>0?"+":"")+String(Math.max(-10,Math.min(10,Number(config.modifier)||0)));
@@ -371,7 +372,6 @@ async function closeCapacityEditor(){
 }
 async function saveCapacityEditor(){
  const item=active();if(!item)return;
- const name=$("capacity-name").value.trim();
  const count=Number($("capacity-count").textContent),modifier=Number($("capacity-modifier").value);
  if(!Number.isInteger(count)||count<0||count>10){notify("Nombre must be a whole number from 0 to 10.");return;}
  if(!Number.isInteger(modifier)||modifier< -10||modifier>10){notify("Modificateur must be a whole number from -10 to 10.");return;}
@@ -380,6 +380,8 @@ async function saveCapacityEditor(){
   const meta=await OBR.player.getMetadata(),data=JSON.parse(JSON.stringify(meta?.[NS]||{}));
   data.capacitiesByCharacter??={};
   const list=Array.from({length:10},(_,i)=>data.capacitiesByCharacter[activeId]?.[i]||{name:"",color:"#000000",count:1,die:6,modifier:0});
+  const notation=count+"d"+die+(modifier>=0?"+":"")+modifier;
+  const name=$("capacity-name").value.trim()||notation;
   list[CAPACITY_SLOT-1]={name,color,count,die,modifier};
   data.capacitiesByCharacter[activeId]=list;
   await OBR.player.setMetadata({[NS]:data});personalData=data;
@@ -389,7 +391,7 @@ async function saveCapacityEditor(){
 
 async function openResultsPopover(){
  if(RESULTS_POPOVER_MODE)return;
- try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:90,height:90,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
+ try{await OBR.popover.open({id:RESULTS_POPOVER_ID,url:"https://herbybow.github.io/Effect-Tracker/?roll-results=1",width:160,height:290,anchorReference:"POSITION",anchorPosition:{left:340,top:168},anchorOrigin:{horizontal:"LEFT",vertical:"TOP"},transformOrigin:{horizontal:"LEFT",vertical:"TOP"},disableClickAway:true,marginThreshold:0});}
  catch(error){console.error(error);notify("Could not open Résultats: "+errorText(error));}
 }
 async function openStatsEditor(){

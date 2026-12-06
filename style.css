@@ -677,3 +677,23 @@ body.capacity-popover-mode #capacity-modifier{padding:2px}
 body.capacity-popover-mode .capacity-settings-row input{height:54px}
 .capacites-toggle{height:20px;min-height:20px;font-size:10px;line-height:18px}
 .tool-toggle-row{margin-top:0}
+
+/* Compact Capacité editor: no visible labels/header, colour picker at top-right. */
+body.capacity-popover-mode{width:250px!important;height:310px!important;min-width:250px!important;min-height:310px!important}
+body.capacity-popover-mode .capacity-editor{width:250px;height:310px;padding:12px}
+body.capacity-popover-mode .capacity-dialog{position:relative;gap:12px;padding-top:34px}
+body.capacity-popover-mode .capacity-name-input{box-sizing:border-box;width:100%;height:41px;padding:6px 9px;border:1px solid #625568;border-radius:6px;background:#17141c;color:#f2edf5;font-size:17px}
+body.capacity-popover-mode .capacity-color-row{position:absolute;top:0;right:0;width:30px;height:30px}
+body.capacity-popover-mode .capacity-color-trigger{position:absolute;top:0;right:0;width:28px;height:28px}
+body.capacity-popover-mode .capacity-color-palette{left:auto;right:0;top:31px}
+body.capacity-popover-mode .capacity-settings-row{grid-template-columns:54px 54px 24px 54px;gap:6px;align-items:end;justify-content:start}
+body.capacity-popover-mode .capacity-count{width:54px;height:54px;min-height:54px}
+body.capacity-popover-mode .capacity-modifier-input{box-sizing:border-box;width:54px;height:54px;min-height:54px;padding:2px;border:1px solid #625568;border-radius:8px;background:#17141c;color:#f2edf5;font-size:25px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+body.capacity-popover-mode .capacity-modifier-sign{font-size:38px}
+body.capacity-popover-mode .capacity-actions #capacity-cancel{min-height:28px;padding:3px 8px;font-size:11px}
+body.results-popover-mode{width:160px!important;height:290px!important;min-width:160px!important;min-height:290px!important}
+body.results-popover-mode .results-window{width:160px!important;height:290px!important;max-height:290px!important;padding:7px!important}
+body.results-popover-mode #results-character{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+body.results-popover-mode .stat-range-placeholder{height:2.25px!important;min-height:2.25px!important}
+.macro-grid{gap:0!important}
+.macro-row{gap:0!important}
