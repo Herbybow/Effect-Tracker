@@ -697,3 +697,10 @@ body.results-popover-mode #results-character{max-width:100%;overflow:hidden;text
 body.results-popover-mode .stat-range-placeholder{height:2.25px!important;min-height:2.25px!important}
 .macro-grid{gap:0!important}
 .macro-row{gap:0!important}
+
+/* Fix the actual compared-results popover dimensions, not only its inner content. */
+body.results-popover-mode:not(.results-popover-collapsed){width:160px!important;height:290px!important;min-width:160px!important;min-height:290px!important;max-width:160px!important;max-height:290px!important}
+body.results-popover-mode:not(.results-popover-collapsed) .results-window{width:160px!important;height:290px!important;min-height:290px!important;max-height:290px!important;box-sizing:border-box!important;overflow:hidden!important}
+/* The proxy bar is a visual placeholder; shrink both its box and its painted inner bar. */
+.stat-range-placeholder{height:5.5px!important;min-height:5.5px!important;max-height:5.5px!important;overflow:hidden!important}
+.stat-range-placeholder:after{top:1px!important;height:3.5px!important}

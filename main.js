@@ -654,8 +654,8 @@ OBR.onReady(()=>{void(async()=>{try{
      const collapsed=!document.body.classList.contains("results-popover-collapsed");
      document.body.classList.toggle("results-popover-collapsed",collapsed);
      try{
-      await OBR.popover.setWidth(RESULTS_POPOVER_ID,collapsed?90:210);
-      await OBR.popover.setHeight(RESULTS_POPOVER_ID,collapsed?90:340);
+      await OBR.popover.setWidth(RESULTS_POPOVER_ID,collapsed?90:160);
+      await OBR.popover.setHeight(RESULTS_POPOVER_ID,collapsed?90:290);
      }catch(error){console.error("Could not resize Résultats popover:",error);}
     });
    }
