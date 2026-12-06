@@ -16,6 +16,7 @@ let dragSession = 0;
 let moveRequest = 0;
 let latestPosition = null;
 let movementAtDragStart = 0;
+let hexSnapOffset = { x: 0, y: 0 };
 let lastInitiativeActiveByCharacter = new Map();
 
 function setStatus(message) {
@@ -57,6 +58,7 @@ async function refreshAssignedCharacter() {
   dragStartPosition = null;
   pointerOffset = null;
   latestPosition = null;
+  hexSnapOffset = { x: 0, y: 0 };
   movementAtDragStart = 0;
   dragSession++;
   moveRequest++;
@@ -99,6 +101,12 @@ async function beginCharacterDrag(event) {
   movementAtDragStart = Math.max(0, Number(playerMetadata?.[NS]?.movementByCharacter?.[assignedCharacterId]) || 0);
   const movementOutput = document.getElementById("movement-distance");
   if (movementOutput) movementOutput.textContent = String(movementAtDragStart);
+  const gridType = await OBR.scene.grid.getType();
+  const gridDpi = await OBR.scene.grid.getDpi();
+  hexSnapOffset = (gridType === "HEX_HORIZONTAL" || gridType === "HEX_VERTICAL")
+    ? { x: gridDpi * 0.5, y: gridDpi * 0.25 }
+    : { x: 0, y: 0 };
+
   const pointer = event.pointerPosition;
   dragStartPosition = { ...character.position };
   pointerOffset = {
@@ -128,7 +136,13 @@ async function moveCharacter(event) {
       x: pointer.x + pointerOffset.x,
       y: pointer.y + pointerOffset.y
     };
-    const position = await OBR.scene.grid.snapPosition(unsnapped, 1, false, true);
+    const snappedPosition = await OBR.scene.grid.snapPosition(unsnapped, 1, false, true);
+    // Correct the token anchor on hex grids: half a cell to the right and
+    // one quarter cell down, matching the character-token artwork alignment.
+    const position = {
+      x: snappedPosition.x + hexSnapOffset.x,
+      y: snappedPosition.y + hexSnapOffset.y
+    };
     if (session !== dragSession || request !== moveRequest || !interaction) return;
 
     const [dispatch] = interaction;
